@@ -133,7 +133,7 @@ const ready=new Promise(res=>{try{const r=indexedDB.open('archives-de-france',3)
 const KEY={actes:'id',users:'login'};
 let IDX=[];async function all(s){const r=await all0(s);if(s==='actes')IDX=r;return r}
 const SUPABASE_URL='https://mnxiffbjylkqmieidtci.supabase.co';
-const SUPABASE_KEY='sb_publishable_dWfyauORVF9i9Jr1TWZ3eA_e5-UXxN';
+const SUPABASE_KEY='sb_publishable_dWfyauORVF9i9Jr1TWZ3eA_e5e-UXxN';
 const RAPID_URL=SUPABASE_URL+'/functions/v1/rapid-responder';
 async function localAll(s){await ready;if(!db)return[...mem[s]];return new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}
 async function cloudActes(){
