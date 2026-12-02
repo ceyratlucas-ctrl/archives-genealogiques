@@ -378,7 +378,7 @@ let pendingDuplicate=null;
 let duplicateChoice=false;
 function duplicateModal(matches){
  let box=$('duplicate-check');
- if(!box){box=document.createElement('div');box.id='duplicate-check';box.style.cssText='position:fixed;inset:0;z-index:99999;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;';box.innerHTML='<div style="background:var(--panel,#fff);color:var(--text,#222);width:min(620px,100%);max-height:85vh;overflow:auto;border-radius:16px;padding:20px;box-shadow:0 12px 50px #0005"><h2 style="margin-top:0">Personne déjà indexée ?</h2><p>Une ou plusieurs personnes portent exactement le même nom et prénom. Compare les informations avant de continuer :</p><div id="duplicate-list"></div><p style="margin:16px 0 8px"><b>Est-ce la même personne ?</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn sec" id="duplicate-same">Oui, c’est la même personne</button><button type="button" class="btn" id="duplicate-different">Non, c’est une autre personne</button></div><p id="duplicate-help" class="note" style="margin-bottom:0">Si c’est la même personne, le formulaire restera rempli et rien ne sera enregistré pour l’instant.</p></div>';document.body.appendChild(box)}
+ if(!box){box=document.createElement('div');box.id='duplicate-check';box.style.cssText='position:fixed;inset:0;z-index:99999;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;';box.innerHTML='<div style="background:var(--panel,#fff);color:var(--text,#222);width:min(620px,100%);max-height:85vh;overflow:auto;border-radius:16px;padding:20px;box-shadow:0 12px 50px #0005"><h2 style="margin-top:0">Personne déjà indexée ?</h2><p>Une ou plusieurs fiches pourraient correspondre à cette personne. Compare le nom, les prénoms, les dates, le lieu, la commune et les autres renseignements avant de continuer :</p><div id="duplicate-list"></div><p style="margin:16px 0 8px"><b>Est-ce la même personne ?</b></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn sec" id="duplicate-same">Oui, c’est la même personne</button><button type="button" class="btn" id="duplicate-different">Non, c’est une autre personne</button></div><p id="duplicate-help" class="note" style="margin-bottom:0">Si c’est la même personne, le formulaire restera rempli et rien ne sera enregistré pour l’instant.</p></div>';document.body.appendChild(box)}
  $('duplicate-list').innerHTML=matches.map(a=>'<div style="border:1px solid #9995;border-radius:10px;padding:12px;margin:10px 0"><b>'+esc((a.nom||'')+' '+(a.prenom||''))+'</b><div>Sexe : '+esc(({F:'Féminin',M:'Masculin',I:'Non précisé'})[a.sexe]||'Non précisé')+'</div><div>Naissance : '+esc(a.naiss||'Non renseignée')+'</div><div>Décès : '+esc(a.deces||'Non renseigné')+'</div><div>Commune : '+esc(a.commune||'Non renseignée')+' ('+esc(a.deptName||a.dept||'')+')</div><div>Acte : '+esc(a.type||'')+' · '+esc(a.year||'')+'</div><div>Époux(se) : '+esc([a.epoux,a.epPre].filter(Boolean).join(' ')||'Non renseigné')+'</div></div>').join('');
  box.style.display='flex';
  $('duplicate-same').onclick=()=>{box.style.display='none';pendingDuplicate=null;$('a-ok').textContent='Formulaire conservé. Vérifie ou complète les informations avant de réessayer.'};
@@ -396,10 +396,20 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
  const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
  const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:$('a-sexe').value,lieu:$('a-lieu').value.trim(),...tv(),par:session.login};
  if(editingActId){await cloudUpdate(editingActId,acte,im.image,im.thumb);$('a-ok').textContent='Acte modifié et enregistré.';editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden');$('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);typeUI();await adminList();await cnt();return}
- const n=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+ const n=x=>(x||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
  const prenomsProches=(x,y)=>{const a=n(x).split(' ').filter(Boolean),b=n(y).split(' ').filter(Boolean);return a.length>0&&b.length>0&&a.some(v=>b.includes(v))};
+ const compareIdentite=(a,b)=>{
+  let score=0;
+  if(n(a.nom)!==n(b.nom))return -999;
+  score+=4;
+  if(!prenomsProches(a.prenom,b.prenom))return -999;
+  score+=3;
+  const fields=[['naiss',3],['deces',2],['commune',2],['dept',1],['lieu',1],['sexe',1],['epoux',2]];
+  for(const [k,w] of fields){const x=n(a[k]),y=n(b[k]);if(x&&y){if(x===y)score+=w;else score-=w}}
+  return score;
+ };
  let matches=[];
- if(acte.nom&&acte.prenom){matches=(await all('actes')).filter(a=>n(a.nom)===n(acte.nom)&&prenomsProches(a.prenom,acte.prenom))}
+ if(acte.nom&&acte.prenom){matches=(await all('actes')).map(a=>({a,score:compareIdentite(a,acte)})).filter(x=>x.score>=3).sort((x,y)=>y.score-x.score).map(x=>x.a)}
  if(matches.length&&!duplicateChoice){pendingDuplicate={acte,im};duplicateModal(matches);return}
  pendingDuplicate={acte,im};await savePendingAct();
  }catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};async function migrateLocalActes(){
