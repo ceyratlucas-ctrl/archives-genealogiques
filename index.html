@@ -343,11 +343,11 @@ function loadImg(file){return new Promise((ok,ko)=>{const r=new FileReader();r.o
  im.onload=()=>{const draw=m=>{const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',m>400?.88:.7)};ok({image:draw(2600),thumb:draw(160)})};im.src=raw};r.readAsDataURL(file)})}
 $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!session){alert('Reconnectez-vous.');return}
  if(!ad.value){alert('Choisissez un département dans la liste.');return}if(!ac.value){alert('Choisissez une commune dans la liste.');return}
- try{const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
-  await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:$('a-sexe').value,lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
-  $('a-ok').textContent='Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
- catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};
-async function migrateLocalActes(){
+ try{const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:$('a-sexe').value,lieu:$('a-lieu').value.trim(),...tv(),par:session.login};
+ if(editingActId){await cloudUpdate(editingActId,acte,im.image,im.thumb);$('a-ok').textContent='Acte modifié et enregistré.';editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden')}
+ else{await put('actes',{...acte,image:im.image,thumb:im.thumb,created:Date.now()});$('a-ok').textContent='Document enregistré.'}
+ $('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);typeUI();$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');await adminList();await cnt()}
+ catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};async function migrateLocalActes(){
  const old=await localAll('actes');let done=0,skip=0;
  let sent=[];try{sent=JSON.parse(localStorage.getItem('adf-cloud-migrated')||'[]')}catch{}
  for(const a of old){if(sent.includes(a.id)){skip++;continue}
