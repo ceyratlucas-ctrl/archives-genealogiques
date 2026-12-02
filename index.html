@@ -180,15 +180,27 @@ if(contactForm) contactForm.addEventListener('submit',async e=>{
   const response=await fetch('https://formsubmit.co/ajax/contact.archivesdefrance@gmail.com',{
    method:'POST',
    headers:{'Content-Type':'application/json','Accept':'application/json'},
-   body:JSON.stringify({email,subject,message,_subject:subject,_template:'table',_honey:''})
+   body:JSON.stringify({
+    email,
+    _replyto:email,
+    subject,
+    message,
+    _subject:'Archives de France — '+subject,
+    _template:'table',
+    _url:'https://archivesdefrance.vercel.app/'
+   })
   });
-  const result=await response.json();
-  if(!response.ok||result.success===false)throw new Error(result.message||'Le service de messagerie a refusé le message.');
+  const raw=await response.text();
+  let result;
+  try{result=JSON.parse(raw)}catch{throw new Error('Réponse inattendue du service e-mail (HTTP '+response.status+').')}
+  if(!response.ok||String(result.success).toLowerCase()!=='true'){
+   throw new Error(result.message||'Le service e-mail a refusé le message (HTTP '+response.status+').');
+  }
   status.textContent='Message envoyé ! Merci de nous avoir contactés.';
   contactForm.reset();
  }catch(error){
   console.error('Contact form:',error);
-  status.textContent='Envoi impossible pour le moment. Réessayez plus tard.';
+  status.textContent=error&&error.message?error.message:'Erreur réseau : envoi impossible. Vérifiez votre connexion.';
  }finally{button.disabled=false}
 });
 
