@@ -144,7 +144,9 @@ async function cloudActes(){
  const u=SUPABASE_URL+'/rest/v1/actes?select=*&public_visible=eq.true&order=created.desc';
  const r=await fetch(u,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
  if(!r.ok)throw new Error('Lecture Supabase HTTP '+r.status);
- return (await r.json()).map(a=>({...a,image:a.image_url||null,thumb:a.thumb_url||null}));
+ const rows=(await r.json()).map(a=>({...a,image:a.image_url||null,thumb:a.thumb_url||null}));
+ IDX=rows;
+ return rows;
 }
 async function cloudInsert(o){
  if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut publier une archive.');
@@ -267,16 +269,16 @@ function rep2greg(x){const t=norm(x||'').replace(/[’]/g,"'").replace(/\s+/g,' 
 function dateOut(x){x=(x||'').trim();if(!x)return x;const g=rep2greg(x);if(g)return x+' (calendrier républicain) · '+g.txt+' (calendrier grégorien)';if(looksRep(x))throw new Error('Date républicaine non reconnue : « '+x+' ». Exemple : 12 vendémiaire an IV.');return x}
 addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='adf-open')return;const a=IDX.find(x=>x.id===m.id);if(!a)return;try{e.source.postMessage({t:'adf-html',html:viewerHTML(a)},'*')}catch{}});
 function relatives(a){const n=norm(a.nom||''),ep=norm(a.epoux||''),out=[];
- IDX.forEach(b=>{if(b.id===a.id)return;const bn=norm(b.nom||''),bep=norm(b.epoux||''),why=[];let sc=0;
-  if(bn&&bn===n){why.push('Même nom de famille');sc+=3}
+ IDX.forEach(b=>{if(String(b.id)===String(a.id))return;const bn=norm(b.nom||''),bep=norm(b.epoux||''),why=[];let sc=0,sameSurname=!!(n&&bn&&bn===n);
+  if(sameSurname){why.push('Même nom de famille');sc+=8}
   if(ep&&bn.length>=3&&ep.includes(bn)){why.push('Conjoint(e) cité(e) dans l’acte ouvert');sc+=3}
   if(bep&&n.length>=3&&bep.includes(n)){why.push('Cité(e) comme conjoint(e) dans cet acte');sc+=3}
   if(!why.length)return;
   if(b.commune===a.commune&&b.dept===a.dept){why.push('Même commune');sc+=2}else if(b.dept===a.dept){why.push('Même département');sc+=1}
   const dy=Math.abs((+a.year||0)-(+b.year||0));if(a.year&&b.year&&dy<=40){why.push('Années proches ('+b.year+')');sc+=dy<=20?2:1}
   if(a.lieu&&b.lieu&&norm(a.lieu)===norm(b.lieu)){why.push('Même lieu');sc+=1}
-  out.push({sc,id:b.id,nom:b.nom,pre:b.prenom||'',type:b.type,year:b.year,com:b.commune,dep:b.dept,why})});
- return out.sort((x,y)=>y.sc-x.sc).slice(0,40)}
+  out.push({sc,sameSurname,id:b.id,nom:b.nom,pre:b.prenom||'',type:b.type,year:b.year,com:b.commune,dep:b.dept,why})});
+ return out.sort((x,y)=>(Number(y.sameSurname)-Number(x.sameSurname))||(y.sc-x.sc))}
 function viewerEnq(){
  var b=document.getElementById('enq');if(!b)return;
  var rel=[];try{rel=JSON.parse(document.body.dataset.rel||'[]')}catch(e){}
