@@ -131,8 +131,27 @@ function linkDept(dc,cc){cc.set([]);cc.disable(true);return i=>{cc.set(communes(
 const mem={actes:[],users:[],n:1};let db=null;
 const ready=new Promise(res=>{try{const r=indexedDB.open('archives-de-france',3);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('actes'))d.createObjectStore('actes',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('users'))d.createObjectStore('users',{keyPath:'login'})};r.onsuccess=()=>{db=r.result;res()};r.onerror=r.onblocked=()=>res()}catch{res()}});
 const KEY={actes:'id',users:'login'};
+/* Connexion Supabase : lecture des actes publiés */
+const SB_URL='https://mnxiffbjylkqmieidtci.supabase.co';
+const SB_KEY='sb_publishable_dWfyauORVF9i9Jr1TWZ3eA_e5-UXxN';
+let remoteActesCache=null;
+async function loadRemoteActes(){
+ if(!remoteActesCache)remoteActesCache=(async()=>{
+  const u=SB_URL+'/rest/v1/actes?select=*&public_visible=eq.true&order=created.desc';
+  const r=await fetch(u,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});
+  if(!r.ok)throw new Error('Supabase HTTP '+r.status);
+  const rows=await r.json();
+  return rows.map(a=>({id:'sb-'+a.id,dept:a.dept||'',deptName:a.deptName||'',commune:a.commune||'',type:a.type||'',cat:a.cat||'',year:a.year||'',nom:a.nom||'',prenom:a.prenom||'',lieu:a.lieu||'',naiss:a.naiss||'',deces:a.deces||'',epoux:a.epoux||'',dmar:a.dmar||'',image:null,thumb:null,par:a.par||'',created:Number(a.created)||0,remote:true,imageUrl:a.image_url||null,thumbUrl:a.thumb_url||null}));
+ })();
+ return remoteActesCache;
+}
 let IDX=[];async function all(s){const r=await all0(s);if(s==='actes')IDX=r;return r}
-async function all0(s){await ready;if(!db)return[...mem[s]];return new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}
+async function all0(s){
+ await ready;
+ const local=db?await new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}):[...mem[s]];
+ if(s!=='actes')return local;
+ try{return [...await loadRemoteActes(),...local]}catch(e){console.warn('Lecture Supabase indisponible :',e);return local}
+}
 async function put(s,o){await ready;if(!db){if(s==='actes'&&!o.id)o.id=mem.n++;const i=mem[s].findIndex(x=>x[KEY[s]]===o[KEY[s]]);i<0?mem[s].push(o):mem[s][i]=o;return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(o);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
 async function del(s,k){await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==k);return}
@@ -321,7 +340,7 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
   await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
   $('a-ok').textContent='Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
  catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};
-async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
+async function adminList(){const l=(await all('actes')).filter(a=>!a.remote).sort((a,b)=>b.created-a.created).slice(0,50);
  $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(b&&confirm('Supprimer ce document ?')){await del('actes',+b.dataset.del);adminList();cnt()}};
 
