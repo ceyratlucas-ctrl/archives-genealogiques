@@ -144,7 +144,7 @@ async function cloudActes(){
 }
 async function cloudInsert(o){
  if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut publier une archive.');
- const acte={...o};delete acte.id;delete acte.image;delete acte.thumb;
+ const acte={...o};delete acte.id;delete acte.image;delete acte.thumb;acte.public_visible=true;
  const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({acte,image:o.image||null,thumb:o.thumb||null})});
  let data={};try{data=await r.json()}catch{}
  if(!r.ok||!data.success)throw new Error(data.error||('Publication impossible (HTTP '+r.status+').'));
