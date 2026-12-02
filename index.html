@@ -150,10 +150,17 @@ async function cloudInsert(o){
  if(!r.ok||!data.success)throw new Error(data.error||('Publication impossible (HTTP '+r.status+').'));
  return data.acte;
 }
+async function cloudDelete(id){
+ if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut supprimer une archive.');
+ const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({action:'delete',id})});
+ let data={};try{data=await r.json()}catch{}
+ if(!r.ok||!data.success)throw new Error(data.error||('Suppression impossible (HTTP '+r.status+').'));
+ return data;
+}
 async function all0(s){if(s==='actes')return await cloudActes();return await localAll(s)}
 async function put(s,o){if(s==='actes'){await cloudInsert(o);return}await ready;if(!db){if(!o.id)o.id=mem.n++;const i=mem[s].findIndex(x=>x[KEY[s]]===o[KEY[s]]);i<0?mem[s].push(o):mem[s][i]=o;return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(o);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
-async function del(s,k){if(s==='actes')throw new Error('La suppression des archives partagées doit être faite depuis Supabase.');await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==k);return}
+async function del(s,k){if(s==='actes'){await cloudDelete(k);return}await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==k);return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
 
 /* Navigation */
@@ -350,14 +357,14 @@ async function migrateLocalActes(){
 }
 async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
  $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
-$('a-list').onclick=e=>{if(e.target.closest('[data-del]'))alert('La suppression des archives partagées n’est pas encore activée ici. Utilise le tableau Supabase pour supprimer une archive.')};
+$('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b||session?.role!=='owner')return;const id=b.dataset.del;if(!confirm('Supprimer définitivement cette archive et ses images ?'))return;b.disabled=true;try{await del('actes',id);await adminList();await cnt()}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
 
 $('f-del').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const n=$('d-nom').value,p=$('d-pre').value;
  if(!n.trim()&&!p.trim()){$('d-n').textContent='Saisissez un nom ou un prénom.';$('d-res').innerHTML='';return}
  const l=(await all('actes')).filter(a=>hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
  $('d-n').textContent=l.length+' acte'+(l.length>1?'s':'')+' trouvé'+(l.length>1?'s':'');
  $('d-res').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} (${esc(a.dept)}) · ${esc(a.type)} ${a.year}</small></span><button class="btn sec" type="button" data-xd="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun acte ne correspond.</div>'};
-$('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;if(confirm('La suppression des archives partagées n’est pas encore activée ici. Supprime cet acte depuis Supabase.'))return};
+$('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;const id=b.dataset.xd;if(!confirm('Supprimer définitivement cet acte et ses images ?'))return;b.disabled=true;try{await del('actes',id);b.closest('.row')?.remove();const left=$('d-res').querySelectorAll('[data-xd]').length;$('d-n').textContent=left+' acte'+(left>1?'s':'')+' restant'+(left>1?'s':'')}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
 
 /* Mémorisation du travail en cours : champs, listes, page et dernière recherche (jamais le mot de passe) */
 const SK='adf-state',IDS=['g-year','g-type','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-type','u-log'];
