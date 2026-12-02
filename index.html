@@ -313,7 +313,7 @@ $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim(
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
   else{const u=(await all('users')).find(x=>x.login===l&&x.role==='user');if(u&&u.hash===await sha(u.salt+pw))ok={login:u.login,role:'user'}}}
  catch{alert('Ce navigateur ne permet pas la connexion sécurisée.');return}
- if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;adminSecret=ok.role==='owner'?pw:'';$('a-pw').value='';if(ok.role==='owner'){try{await migrateLocalActes()}catch(err){alert('Connexion réussie, mais migration des anciennes archives impossible : '+err.message)}}adminInit()};
+ if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;adminSecret=ok.role==='owner'?pw:'';$('a-pw').value='';adminInit()};
 $('a-out').onclick=()=>{session=null;adminSecret='';$('a-log').value='';adminInit()};
 $('f-user').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const l=$('u-log').value.trim().toLowerCase();
  if(!l||l===OWNER.login||(await all('users')).some(u=>u.login===l)){alert('Identifiant indisponible.');return}
