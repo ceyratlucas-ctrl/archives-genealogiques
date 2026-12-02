@@ -176,7 +176,7 @@ $('home').onclick=e=>{e.preventDefault();show('home')};$('adm').onclick=()=>show
 
 /* Ouverture d’un document : nouvel onglet (sinon plein écran dans la page), fiche à gauche, zoom libre, téléchargement PNG */
 const PF=[];
-function ficheRows(a){return [['Nom',a.nom.toUpperCase()],['Prénom',a.prenom],['Document',a.type+(a.cat?' · '+a.cat:'')],['Année',a.year],['Lieu',a.lieu],['Commune',a.commune],['Département',a.deptName+' ('+a.dept+')'],['Date de naissance',a.naiss],['Date de décès',a.deces],['Époux(se)',[a.epoux,a.epPre].filter(Boolean).join(' ')],['Date de naissance de l’époux(se)',a.epNaiss],['Date du mariage',a.dmar],['Indexé par',a.par],['Indexé le',a.created?new Date(a.created).toLocaleDateString('fr-FR'):'']].filter(r=>r[1]!==''&&r[1]!=null&&r[1]!==undefined)}
+function ficheRows(a){return [['Nom',a.nom.toUpperCase()],['Prénom',a.prenom],['Sexe',({F:'Féminin',M:'Masculin',I:'Non précisé'})[a.sexe]||''],['Document',a.type+(a.cat?' · '+a.cat:'')],['Année',a.year],['Lieu',a.lieu],['Commune',a.commune],['Département',a.deptName+' ('+a.dept+')'],['Date de naissance',a.naiss],['Date de décès',a.deces],['Époux(se)',[a.epoux,a.epPre].filter(Boolean).join(' ')],['Date de naissance de l’époux(se)',a.epNaiss],['Date du mariage',a.dmar],['Indexé par',a.par],['Indexé le',a.created?new Date(a.created).toLocaleDateString('fr-FR'):'']].filter(r=>r[1]!==''&&r[1]!=null&&r[1]!==undefined)}
 function viewerMain(){
  var d=document.body.dataset,st=document.getElementById('stage'),im=document.getElementById('im'),S={k:1,x:0,y:0,fit:1},P={};
  function ap(){if(im)im.style.transform='translate('+S.x+'px,'+S.y+'px) scale('+S.k+')'}
@@ -301,11 +301,7 @@ function resetAdmin(){['f-add','f-lock','f-user'].forEach(i=>$(i).reset());docum
  ['a-ok','u-ok'].forEach(i=>{const e=$(i);if(e)e.textContent=''});$('a-pw').value=$('u-pw').value='';try{localStorage.removeItem(SK)}catch{}}
 function resetSearch(){['f-geo','f-id','f-other'].forEach(i=>$(i).reset());gd.set(DEPTS);gc.set([]);gc.disable(true);$('o-rows').innerHTML='';addOtherRow('year');
  ['r-geo','r-id','r-other'].forEach(i=>{const b=$(i);b.className='res';b.innerHTML=''});lastRes=null;try{localStorage.removeItem(SK)}catch{}}
-function otherField(){const c=$('o-crit').value;$('o-lab').textContent={year:'Année',type:'Type de document',cat:'Catégorie',dept:'Département',com:'Commune',nom:'Nom'}[c];const b=$('o-box');oc=null;
- if(c==='type'){b.innerHTML='<select id="o-val">'+typeOpts(0)+'</select>'}
- else if(c==='cat'){b.innerHTML='<select id="o-val">'+GROUPS.map(g=>`<option>${esc(g[0])}</option>`).join('')+'</select>'}
- else if(c==='dept'){oc=combo(b,'Tapez ou choisissez un département');oc.set(DEPTS)}
- else b.innerHTML=`<input id="o-val" ${c==='year'?'type="number" inputmode="numeric"':''}>`}
+/* Les critères multiples sont construits dans #o-rows par addOtherRow(). */
 $('f-other').onsubmit=async e=>{e.preventDefault();const f={};$('o-rows').querySelectorAll('.o-row').forEach(r=>{const k=r.querySelector('.o-key').value,v=r.querySelector('.o-value').value.trim();if(v)f[k]=v});if(!Object.keys(f).length){alert('Renseignez au moins un critère.');return}renderRes($('r-other'),(await all('actes')).filter(a=>hit(a,f)))};
 
 /* Administration : seul le propriétaire (Lucas) crée des comptes ; identifiant + mot de passe demandés à chaque accès */
