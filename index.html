@@ -404,7 +404,7 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
  const compareIdentite=(a,b)=>{
   let score=0;
   const fields=[['nom',5],['prenom',3],['naiss',4],['deces',3],['commune',3],['dept',1],['lieu',2],['sexe',1],['epoux',3],['epPre',2],['epNaiss',2],['dmar',2],['type',1],['year',1]];
-  for(const [k,w] of fields){const x=n(a[k]),y=n(b[k]);if(!x||!y)continue;if(closeText(x,y))score+=w;else if(['nom','prenom','commune','lieu','epoux','epPre'].includes(k))score-=Math.ceil(w*.65);else score-=w}
+  for(const [k,w] of fields){const x=n(a[k]),y=n(b[k]);if(!x||!y)continue;const ok=['naiss','deces','epNaiss','dmar','year','sexe','dept','type'].includes(k)?x===y:closeText(x,y);if(ok)score+=w;else if(['nom','prenom','commune','lieu','epoux','epPre'].includes(k))score-=Math.ceil(w*.65);else score-=w}
   return score;
  };
  let matches=[];
