@@ -396,9 +396,10 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
  const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
  const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:$('a-sexe').value,lieu:$('a-lieu').value.trim(),...tv(),par:session.login};
  if(editingActId){await cloudUpdate(editingActId,acte,im.image,im.thumb);$('a-ok').textContent='Acte modifié et enregistré.';editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden');$('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);typeUI();await adminList();await cnt();return}
- const n=x=>(x||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().replace(/\\s+/g,' ').toLocaleLowerCase('fr');
+ const n=x=>(x||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+ const prenomsProches=(x,y)=>{const a=n(x).split(' ').filter(Boolean),b=n(y).split(' ').filter(Boolean);return a.length>0&&b.length>0&&a.some(v=>b.includes(v))};
  let matches=[];
- if(acte.nom&&acte.prenom){matches=(await all('actes')).filter(a=>n(a.nom)===n(acte.nom)&&n(a.prenom)===n(acte.prenom))}
+ if(acte.nom&&acte.prenom){matches=(await all('actes')).filter(a=>n(a.nom)===n(acte.nom)&&prenomsProches(a.prenom,acte.prenom))}
  if(matches.length&&!duplicateChoice){pendingDuplicate={acte,im};duplicateModal(matches);return}
  pendingDuplicate={acte,im};await savePendingAct();
  }catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};async function migrateLocalActes(){
