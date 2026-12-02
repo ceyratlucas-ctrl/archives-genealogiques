@@ -132,17 +132,35 @@ const mem={actes:[],users:[],n:1};let db=null;
 const ready=new Promise(res=>{try{const r=indexedDB.open('archives-de-france',3);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('actes'))d.createObjectStore('actes',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('users'))d.createObjectStore('users',{keyPath:'login'})};r.onsuccess=()=>{db=r.result;res()};r.onerror=r.onblocked=()=>res()}catch{res()}});
 const KEY={actes:'id',users:'login'};
 let IDX=[];async function all(s){const r=await all0(s);if(s==='actes')IDX=r;return r}
-async function all0(s){await ready;if(!db)return[...mem[s]];return new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}
-async function put(s,o){await ready;if(!db){if(s==='actes'&&!o.id)o.id=mem.n++;const i=mem[s].findIndex(x=>x[KEY[s]]===o[KEY[s]]);i<0?mem[s].push(o):mem[s][i]=o;return}
+const SUPABASE_URL='https://mnxiffbjylkqmieidtci.supabase.co';
+const SUPABASE_KEY='sb_publishable_dWfyauORVF9i9Jr1TWZ3eA_e5-UXxN';
+const RAPID_URL=SUPABASE_URL+'/functions/v1/rapid-responder';
+async function localAll(s){await ready;if(!db)return[...mem[s]];return new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}
+async function cloudActes(){
+ const u=SUPABASE_URL+'/rest/v1/actes?select=*&public_visible=eq.true&order=created.desc';
+ const r=await fetch(u,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
+ if(!r.ok)throw new Error('Lecture Supabase HTTP '+r.status);
+ return (await r.json()).map(a=>({...a,image:a.image_url||null,thumb:a.thumb_url||null}));
+}
+async function cloudInsert(o){
+ if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut publier une archive.');
+ const acte={...o};delete acte.id;delete acte.image;delete acte.thumb;
+ const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({acte,image:o.image||null,thumb:o.thumb||null})});
+ let data={};try{data=await r.json()}catch{}
+ if(!r.ok||!data.success)throw new Error(data.error||('Publication impossible (HTTP '+r.status+').'));
+ return data.acte;
+}
+async function all0(s){if(s==='actes')return await cloudActes();return await localAll(s)}
+async function put(s,o){if(s==='actes'){await cloudInsert(o);return}await ready;if(!db){if(!o.id)o.id=mem.n++;const i=mem[s].findIndex(x=>x[KEY[s]]===o[KEY[s]]);i<0?mem[s].push(o):mem[s][i]=o;return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(o);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
-async function del(s,k){await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==k);return}
+async function del(s,k){if(s==='actes')throw new Error('La suppression des archives partagées doit être faite depuis Supabase.');await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==k);return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
 
 /* Navigation */
-const pages=['home','geo','id','other','admin','del'];let session=null;
+const pages=['home','geo','id','other','admin','del'];let session=null,adminSecret='';
 const cnt=async()=>{try{$('st-a').textContent=(await all('actes')).length}catch{}};
 let curPage='home',lastRes=null,restoring=false;
-const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&session?.role!=='owner')p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del')session=null;pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit()}
+const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&session?.role!=='owner')p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del'){session=null;adminSecret=''}pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();show(b.dataset.go)}});
 $('home').onclick=e=>{e.preventDefault();show('home')};$('adm').onclick=()=>show('admin');cnt();
 
@@ -290,13 +308,13 @@ const mk=async(login,pw)=>{const salt=rnd();return{login:login.trim().toLowerCas
 async function adminInit(){for(const u of await all('users'))if(u.role!=='user'||u.login===OWNER.login)await del('users',u.login);
  $('a-lock').classList.toggle('hidden',!!session);$('a-main').classList.toggle('hidden',!session);$('a-msg').textContent='Accès réservé aux personnes autorisées.';
  if(session){const o=session.role==='owner';$('a-who').textContent=session.login+(o?' (propriétaire)':'');$('a-users').classList.toggle('hidden',!o);$('a-del').classList.toggle('hidden',!o);
-  $('a-mem').textContent=db?'':'Attention : le stockage du navigateur est indisponible ici, les données seront perdues à la fermeture de la page.';adminList();if(o)userList()}}
+  $('a-mem').textContent='Archives partagées : Supabase. Les nouvelles publications du propriétaire sont visibles par tous.';adminList();if(o)userList()}}
 $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim().toLowerCase(),pw=$('a-pw').value;let ok=null;
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
   else{const u=(await all('users')).find(x=>x.login===l&&x.role==='user');if(u&&u.hash===await sha(u.salt+pw))ok={login:u.login,role:'user'}}}
  catch{alert('Ce navigateur ne permet pas la connexion sécurisée.');return}
- if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;$('a-pw').value='';adminInit()};
-$('a-out').onclick=()=>{session=null;$('a-log').value='';adminInit()};
+ if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;adminSecret=ok.role==='owner'?pw:'';$('a-pw').value='';if(ok.role==='owner'){try{await migrateLocalActes()}catch(err){alert('Connexion réussie, mais migration des anciennes archives impossible : '+err.message)}}adminInit()};
+$('a-out').onclick=()=>{session=null;adminSecret='';$('a-log').value='';adminInit()};
 $('f-user').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const l=$('u-log').value.trim().toLowerCase();
  if(!l||l===OWNER.login||(await all('users')).some(u=>u.login===l)){alert('Identifiant indisponible.');return}
  await put('users',await mk(l,$('u-pw').value));$('u-log').value=$('u-pw').value='';$('u-ok').textContent='Personne ajoutée.';userList()};
@@ -321,16 +339,25 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
   await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
   $('a-ok').textContent='Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
  catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};
+async function migrateLocalActes(){
+ const old=await localAll('actes');let done=0,skip=0;
+ let sent=[];try{sent=JSON.parse(localStorage.getItem('adf-cloud-migrated')||'[]')}catch{}
+ for(const a of old){if(sent.includes(a.id)){skip++;continue}
+  await cloudInsert(a);sent.push(a.id);done++;
+  try{localStorage.setItem('adf-cloud-migrated',JSON.stringify(sent))}catch{}
+ }
+ if(done)$('a-mem').textContent=done+' ancienne(s) archive(s) transférée(s) vers la base commune.';
+}
 async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
  $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
-$('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(b&&confirm('Supprimer ce document ?')){await del('actes',+b.dataset.del);adminList();cnt()}};
+$('a-list').onclick=e=>{if(e.target.closest('[data-del]'))alert('La suppression des archives partagées n’est pas encore activée ici. Utilise le tableau Supabase pour supprimer une archive.')};
 
 $('f-del').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const n=$('d-nom').value,p=$('d-pre').value;
  if(!n.trim()&&!p.trim()){$('d-n').textContent='Saisissez un nom ou un prénom.';$('d-res').innerHTML='';return}
  const l=(await all('actes')).filter(a=>hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
  $('d-n').textContent=l.length+' acte'+(l.length>1?'s':'')+' trouvé'+(l.length>1?'s':'');
  $('d-res').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} (${esc(a.dept)}) · ${esc(a.type)} ${a.year}</small></span><button class="btn sec" type="button" data-xd="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun acte ne correspond.</div>'};
-$('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;if(confirm('Supprimer définitivement cet acte ?')){await del('actes',+b.dataset.xd);b.closest('.row').remove();adminList();cnt();$('d-n').textContent='Acte supprimé de l’indexation.'}};
+$('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;if(confirm('La suppression des archives partagées n’est pas encore activée ici. Supprime cet acte depuis Supabase.'))return};
 
 /* Mémorisation du travail en cours : champs, listes, page et dernière recherche (jamais le mot de passe) */
 const SK='adf-state',IDS=['g-year','g-type','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-type','u-log'];
