@@ -69,9 +69,9 @@ footer{border-top:1px solid var(--line);padding:38px 0;margin-top:40px;text-alig
 <div><label><em>3</em>Type d’acte</label><select id="a-type"></select></div><div><label><em>4</em>Année</label><input id="a-year" type="number" inputmode="numeric" min="1000" max="2100" required></div>
 <div><label>Nom</label><input id="a-nom" required></div><div><label>Prénom</label><input id="a-pre"></div>
 <div class="full"><label>Lieu (facultatif)</label><input id="a-lieu" placeholder="Ex. lieu-dit, hameau, paroisse"></div>
-<div id="a-c-naiss" class="hidden"><label>Date de naissance</label><input id="a-dnaiss" placeholder="Ex. 12/03/1880 ou 12 vendémiaire an IV"><small class="note dh" id="a-dnaiss-h"></small></div>
+<div id="a-c-naiss" class="hidden"><label id="a-l-naiss">Date de naissance</label><input id="a-dnaiss" placeholder="Ex. 12/03/1880 ou 12 vendémiaire an IV"><small class="note dh" id="a-dnaiss-h"></small></div>
 <div id="a-c-deces" class="hidden"><label>Date de décès</label><input id="a-ddeces" placeholder="Ex. 02/11/1951 ou 3 pluviôse an VII"><small class="note dh" id="a-ddeces-h"></small></div>
-<div id="a-c-mar" class="hidden"><label>Nom de l’époux(se)</label><input id="a-epnom"></div><div id="a-c-mar2" class="hidden"><label>Date du mariage</label><input id="a-dmar" placeholder="Ex. 14/06/1905 ou 18 brumaire an VIII"><small class="note dh" id="a-dmar-h"></small></div>
+<div id="a-c-mar" class="hidden"><label>Nom de l’époux(se)</label><input id="a-epnom"></div><div id="a-c-mar3" class="hidden"><label>Prénom de l’époux(se)</label><input id="a-epprenom"></div><div id="a-c-mar4" class="hidden"><label>Date de naissance de l’époux(se)</label><input id="a-epnaiss" placeholder="Ex. 03/05/1878 ou 8 floréal an IV"><small class="note dh" id="a-epnaiss-h"></small></div><div id="a-c-mar2" class="hidden"><label>Date du mariage</label><input id="a-dmar" placeholder="Ex. 14/06/1905 ou 18 brumaire an VIII"><small class="note dh" id="a-dmar-h"></small></div>
 <div class="full"><label>Image de l’acte (facultatif)</label><input type="file" id="a-img" accept="image/*"></div></div>
 <div class="act"><button class="btn">Enregistrer</button><span class="note" id="a-ok"></span></div></form>
 <div id="a-del" class="hidden"><h4>Suppression</h4><div class="act"><button class="btn sec" type="button" data-go="del">Supprimer un acte</button></div></div>
@@ -131,34 +131,15 @@ function linkDept(dc,cc){cc.set([]);cc.disable(true);return i=>{cc.set(communes(
 const mem={actes:[],users:[],n:1};let db=null;
 const ready=new Promise(res=>{try{const r=indexedDB.open('archives-de-france',3);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('actes'))d.createObjectStore('actes',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('users'))d.createObjectStore('users',{keyPath:'login'})};r.onsuccess=()=>{db=r.result;res()};r.onerror=r.onblocked=()=>res()}catch{res()}});
 const KEY={actes:'id',users:'login'};
-/* Connexion Supabase : lecture des actes publiés */
-const SB_URL='https://mnxiffbjylkqmieidtci.supabase.co';
-const SB_KEY='sb_publishable_dWfyauORVF9i9Jr1TWZ3eA_e5-UXxN';
-let remoteActesCache=null;
-async function loadRemoteActes(){
- if(!remoteActesCache)remoteActesCache=(async()=>{
-  const u=SB_URL+'/rest/v1/actes?select=*&public_visible=eq.true&order=created.desc';
-  const r=await fetch(u,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});
-  if(!r.ok)throw new Error('Supabase HTTP '+r.status);
-  const rows=await r.json();
-  return rows.map(a=>({id:'sb-'+a.id,dept:a.dept||'',deptName:a.deptName||'',commune:a.commune||'',type:a.type||'',cat:a.cat||'',year:a.year||'',nom:a.nom||'',prenom:a.prenom||'',lieu:a.lieu||'',naiss:a.naiss||'',deces:a.deces||'',epoux:a.epoux||'',dmar:a.dmar||'',image:a.image_url||null,thumb:a.thumb_url||null,par:a.par||'',created:Number(a.created)||0,remote:true,imageUrl:a.image_url||null,thumbUrl:a.thumb_url||null}));
- })();
- return remoteActesCache;
-}
 let IDX=[];async function all(s){const r=await all0(s);if(s==='actes')IDX=r;return r}
-async function all0(s){
- await ready;
- const local=db?await new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}):[...mem[s]];
- if(s!=='actes')return local;
- try{return [...await loadRemoteActes(),...local]}catch(e){console.warn('Lecture Supabase indisponible :',e);return local}
-}
+async function all0(s){await ready;if(!db)return[...mem[s]];return new Promise((ok,ko)=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)})}
 async function put(s,o){await ready;if(!db){if(s==='actes'&&!o.id)o.id=mem.n++;const i=mem[s].findIndex(x=>x[KEY[s]]===o[KEY[s]]);i<0?mem[s].push(o):mem[s][i]=o;return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).put(o);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
 async function del(s,k){await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==k);return}
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
 
 /* Navigation */
-const pages=['home','geo','id','other','admin','del'];let session=null,ownerPassword=null;
+const pages=['home','geo','id','other','admin','del'];let session=null;
 const cnt=async()=>{try{$('st-a').textContent=(await all('actes')).length}catch{}};
 let curPage='home',lastRes=null,restoring=false;
 const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&session?.role!=='owner')p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del')session=null;pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit()}
@@ -167,7 +148,7 @@ $('home').onclick=e=>{e.preventDefault();show('home')};$('adm').onclick=()=>show
 
 /* Ouverture d’un document : nouvel onglet (sinon plein écran dans la page), fiche à gauche, zoom libre, téléchargement PNG */
 const PF=[];
-function ficheRows(a){return [['Nom',a.nom.toUpperCase()],['Prénom',a.prenom],['Document',a.type+(a.cat?' · '+a.cat:'')],['Année',a.year],['Lieu',a.lieu],['Commune',a.commune],['Département',a.deptName+' ('+a.dept+')'],['Date de naissance',a.naiss],['Date de décès',a.deces],['Époux(se)',a.epoux],['Date du mariage',a.dmar],['Indexé par',a.par],['Indexé le',a.created?new Date(a.created).toLocaleDateString('fr-FR'):'']].filter(r=>r[1]!==''&&r[1]!=null&&r[1]!==undefined)}
+function ficheRows(a){return [['Nom',a.nom.toUpperCase()],['Prénom',a.prenom],['Document',a.type+(a.cat?' · '+a.cat:'')],['Année',a.year],['Lieu',a.lieu],['Commune',a.commune],['Département',a.deptName+' ('+a.dept+')'],['Date de naissance',a.naiss],['Date de décès',a.deces],['Époux(se)',[a.epoux,a.epPre].filter(Boolean).join(' ')],['Date de naissance de l’époux(se)',a.epNaiss],['Date du mariage',a.dmar],['Indexé par',a.par],['Indexé le',a.created?new Date(a.created).toLocaleDateString('fr-FR'):'']].filter(r=>r[1]!==''&&r[1]!=null&&r[1]!==undefined)}
 function viewerMain(){
  var d=document.body.dataset,st=document.getElementById('stage'),im=document.getElementById('im'),S={k:1,x:0,y:0,fit:1},P={};
  function ap(){if(im)im.style.transform='translate('+S.x+'px,'+S.y+'px) scale('+S.k+')'}
@@ -314,8 +295,8 @@ $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim(
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
   else{const u=(await all('users')).find(x=>x.login===l&&x.role==='user');if(u&&u.hash===await sha(u.salt+pw))ok={login:u.login,role:'user'}}}
  catch{alert('Ce navigateur ne permet pas la connexion sécurisée.');return}
- if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;ownerPassword=ok.role==='owner'?pw:null;$('a-pw').value='';adminInit()};
-$('a-out').onclick=()=>{session=null;ownerPassword=null;$('a-log').value='';adminInit()};
+ if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;$('a-pw').value='';adminInit()};
+$('a-out').onclick=()=>{session=null;$('a-log').value='';adminInit()};
 $('f-user').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const l=$('u-log').value.trim().toLowerCase();
  if(!l||l===OWNER.login||(await all('users')).some(u=>u.login===l)){alert('Identifiant indisponible.');return}
  await put('users',await mk(l,$('u-pw').value));$('u-log').value=$('u-pw').value='';$('u-ok').textContent='Personne ajoutée.';userList()};
@@ -326,40 +307,33 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 
 const ad=combo($('a-dept'),'Département',i=>alink(i)),ac=combo($('a-com'),'Commune');const alink=linkDept(ad,ac);ad.set(DEPTS);ac.disable(true);
 const kind=()=>{const t=$('a-type').value;return{n:/^(Naissance|Baptême)$/.test(t),d:/^(Décès|Sépulture)$/.test(t),m:/^Mariage/.test(t)}};
-const typeUI=()=>{const k=kind();$('a-c-naiss').classList.toggle('hidden',!k.n);$('a-c-deces').classList.toggle('hidden',!k.d);$('a-c-mar').classList.toggle('hidden',!k.m);$('a-c-mar2').classList.toggle('hidden',!k.m)};
-const tv=()=>{const k=kind(),v=i=>$(i).value.trim();return{naiss:k.n?dateOut(v('a-dnaiss')):'',deces:k.d?dateOut(v('a-ddeces')):'',epoux:k.m?v('a-epnom'):'',dmar:k.m?dateOut(v('a-dmar')):''}};
+const typeUI=()=>{const k=kind();$('a-c-naiss').classList.toggle('hidden',!(k.n||k.m));$('a-l-naiss').textContent=k.m?'Date de naissance (personne saisie ci-dessus)':'Date de naissance';$('a-c-deces').classList.toggle('hidden',!k.d);['a-c-mar','a-c-mar3','a-c-mar4','a-c-mar2'].forEach(i=>$(i).classList.toggle('hidden',!k.m))};
+const tv=()=>{const k=kind(),v=i=>$(i).value.trim();if(k.m&&!v('a-epnom'))throw new Error('Indiquez le nom de l’époux(se).');return{naiss:(k.n||k.m)?dateOut(v('a-dnaiss')):'',deces:k.d?dateOut(v('a-ddeces')):'',epoux:k.m?v('a-epnom'):'',epPre:k.m?v('a-epprenom'):'',epNaiss:k.m?dateOut(v('a-epnaiss')):'',dmar:k.m?dateOut(v('a-dmar')):''}};
 $('a-type').addEventListener('change',typeUI);typeUI();
 $('a-year').addEventListener('input',()=>{$('a-year').dataset.auto=''});
-['a-dnaiss','a-ddeces','a-dmar'].forEach(i=>$(i).addEventListener('input',()=>{const v=$(i).value,g=rep2greg(v),m=(g?g.txt:v).match(/(1[0-9]{3}|20[0-9]{2})/),y=$('a-year');$(i+'-h').textContent=g?'= '+g.txt+' (calendrier grégorien)':(looksRep(v)?'Date républicaine non reconnue (ex. 12 vendémiaire an IV)':'');if(m&&(!y.value||y.dataset.auto==='1')){y.value=m[1];y.dataset.auto='1'}}));
+['a-dnaiss','a-ddeces','a-dmar','a-epnaiss'].forEach(i=>$(i).addEventListener('input',()=>{const v=$(i).value,g=rep2greg(v),m=(g?g.txt:v).match(/(1[0-9]{3}|20[0-9]{2})/),y=$('a-year');$(i+'-h').textContent=g?'= '+g.txt+' (calendrier grégorien)':(looksRep(v)?'Date républicaine non reconnue (ex. 12 vendémiaire an IV)':'');if(m&&(i==='a-dmar'||!kind().m)&&(!y.value||y.dataset.auto==='1')){y.value=m[1];y.dataset.auto='1'}}));
 function loadImg(file){return new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const raw=r.result,im=new Image();
  im.onerror=()=>file.size<8e6?ok({image:raw,thumb:null}):ko(new Error('image illisible'));
  im.onload=()=>{const draw=m=>{const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',m>400?.88:.7)};ok({image:draw(2600),thumb:draw(160)})};im.src=raw};r.readAsDataURL(file)})}
 $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!session){alert('Reconnectez-vous.');return}
  if(!ad.value){alert('Choisissez un département dans la liste.');return}if(!ac.value){alert('Choisissez une commune dans la liste.');return}
  try{const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
-  const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),par:session.login,created:Date.now()};
-  if(session.role==='owner'){
-   if(!ownerPassword)throw new Error('Reconnectez-vous en tant que propriétaire.');
-   const response=await fetch(SB_URL+'/functions/v1/rapid-responder',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'x-admin-password':ownerPassword},body:JSON.stringify({acte,image:im.image,thumb:im.thumb})});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(result.error||'Erreur Supabase HTTP '+response.status);
-   remoteActesCache=null;
-  }else{await put('actes',{...acte,image:im.image,thumb:im.thumb})}
-  $('a-ok').textContent=session.role==='owner'?'Document publié sur le site.':'Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
+  await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
+  $('a-ok').textContent='Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
  catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};
 async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
- $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}${a.remote?' · publié':''}</small></span>${a.remote?'':'<button class="btn sec" data-del="'+a.id+'">Supprimer</button>'}</div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
+ $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(b&&confirm('Supprimer ce document ?')){await del('actes',+b.dataset.del);adminList();cnt()}};
 
 $('f-del').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const n=$('d-nom').value,p=$('d-pre').value;
  if(!n.trim()&&!p.trim()){$('d-n').textContent='Saisissez un nom ou un prénom.';$('d-res').innerHTML='';return}
- const l=(await all('actes')).filter(a=>!a.remote&&hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
+ const l=(await all('actes')).filter(a=>hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
  $('d-n').textContent=l.length+' acte'+(l.length>1?'s':'')+' trouvé'+(l.length>1?'s':'');
  $('d-res').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} (${esc(a.dept)}) · ${esc(a.type)} ${a.year}</small></span><button class="btn sec" type="button" data-xd="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun acte ne correspond.</div>'};
 $('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;if(confirm('Supprimer définitivement cet acte ?')){await del('actes',+b.dataset.xd);b.closest('.row').remove();adminList();cnt();$('d-n').textContent='Acte supprimé de l’indexation.'}};
 
 /* Mémorisation du travail en cours : champs, listes, page et dernière recherche (jamais le mot de passe) */
-const SK='adf-state',IDS=['g-year','g-type','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-dmar','a-type','u-log'];
+const SK='adf-state',IDS=['g-year','g-type','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-type','u-log'];
 function save(){if(restoring)return;try{const f={};IDS.forEach(i=>{const e=$(i);if(e)f[i]=e.value});f['o-crit']=$('o-crit').value;const ov=$('o-val');
  localStorage.setItem(SK,JSON.stringify({page:curPage,f,gd:gd.value,gc:gc.value,ad:ad.value,ac:ac.value,ov:oc?oc.value:(ov?ov.value:''),res:lastRes}))}catch{}}
 ['input','change','click','keyup'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(save,80),true));
