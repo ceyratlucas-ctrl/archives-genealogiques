@@ -51,29 +51,27 @@ footer{border-top:1px solid var(--line);padding:38px 0;margin-top:40px;text-alig
 
 <section id="p-geo" class="hidden"><button class="back" data-go="home">← Retour</button><div class="panel"><h2>Par zone géographique</h2><p class="sub">Choisissez un département, puis une commune : tapez pour filtrer ou faites défiler la liste.</p>
 <form id="f-geo" autocomplete="off"><div class="grid"><div><label><em>1</em>Département</label><div class="cb" id="g-dept"></div></div><div><label><em>2</em>Commune</label><div class="cb" id="g-com"></div></div>
-<div><label><em>3</em>Type de document (facultatif)</label><select id="g-type"></select></div><div><label><em>4</em>Année (facultatif)</label><input id="g-year" type="number" inputmode="numeric" placeholder="Ex. 1905"></div></div>
+<div><label><em>3</em>Type de document (facultatif)</label><select id="g-type"></select></div><div><label><em>4</em>Année (facultatif)</label><input id="g-year" type="number" inputmode="numeric" placeholder="Ex. 1905"></div><div><label>Nom (facultatif)</label><input id="g-nom"></div><div><label>Prénom (facultatif)</label><input id="g-pre"></div><div><label>Sexe (facultatif)</label><select id="g-sexe"><option value="">Tous</option><option value="F">Féminin</option><option value="M">Masculin</option><option value="I">Inconnu</option></select></div><div><label>Catégorie (facultatif)</label><select id="g-cat"><option value="">Toutes</option></select></div></div>
 <div class="act"><button class="btn">Rechercher</button></div></form><div class="res" id="r-geo"></div></div></section>
 
 <section id="p-id" class="hidden"><button class="back" data-go="home">← Retour</button><div class="panel"><h2>Par identité</h2><p class="sub">Tous les champs sont facultatifs.</p>
 <form id="f-id" autocomplete="off"><div class="grid"><div><label><em>1</em>Nom</label><input id="i-nom" autocapitalize="off"></div><div><label><em>2</em>Prénom</label><input id="i-pre" autocapitalize="off"></div><div><label><em>3</em>Type de document</label><select id="i-type"></select></div><div><label><em>4</em>Année</label><input id="i-year" type="number" inputmode="numeric"></div></div>
 <div class="act"><button class="btn">Rechercher</button></div></form><div class="res" id="r-id"></div></div></section>
 
-<section id="p-other" class="hidden"><button class="back" data-go="home">← Retour</button><div class="panel"><h2>Autre recherche</h2><p class="sub">Choisissez un critère ; un seul champ s’affiche.</p>
-<form id="f-other" autocomplete="off"><div class="grid"><div><label><em>1</em>Critère</label><select id="o-crit"><option value="year">Année</option><option value="type">Type de document</option><option value="cat">Catégorie</option><option value="dept">Département</option><option value="com">Commune</option><option value="nom">Nom</option></select></div>
-<div><label><em>2</em><span id="o-lab">Année</span></label><div id="o-box"></div></div></div><div class="act"><button class="btn">Rechercher</button></div></form><div class="res" id="r-other"></div></div></section>
+<section id="p-other" class="hidden"><button class="back" data-go="home">← Retour</button><div class="panel"><h2>Autre recherche</h2><p class="sub">Ajoutez plusieurs critères pour affiner les résultats.</p><form id="f-other" autocomplete="off"><div id="o-rows"></div><div class="act"><button class="btn sec" type="button" id="o-add">+ Ajouter un critère</button><button class="btn">Rechercher</button></div></form><div class="res" id="r-other"></div></div></section>
 
 <section id="p-admin" class="hidden"><button class="back" data-go="home">← Retour</button><div class="panel"><h2>Administration</h2>
 <div id="a-lock"><p class="sub" id="a-msg"></p><form id="f-lock" autocomplete="off"><div class="grid"><div><label>Identifiant</label><input id="a-log" required autocapitalize="off"></div><div><label>Mot de passe</label><input type="password" id="a-pw" required></div></div><div class="act"><button class="btn" id="a-go">Se connecter</button></div></form></div>
 <div id="a-main" class="hidden"><p class="sub">Connecté : <b id="a-who"></b> · <button class="btn sec" id="a-out">Se déconnecter</button></p><div class="note warn" id="a-mem"></div>
 <form id="f-add" autocomplete="off"><div class="grid"><div><label><em>1</em>Département</label><div class="cb" id="a-dept"></div></div><div><label><em>2</em>Commune</label><div class="cb" id="a-com"></div></div>
 <div><label><em>3</em>Type d’acte</label><select id="a-type"></select></div><div><label><em>4</em>Année</label><input id="a-year" type="number" inputmode="numeric" min="1000" max="2100" required></div>
-<div><label>Nom</label><input id="a-nom" required></div><div><label>Prénom</label><input id="a-pre"></div>
+<div><label>Nom</label><input id="a-nom" required></div><div><label>Prénom</label><input id="a-pre"></div><div><label>Sexe</label><select id="a-sexe"><option value="I">Inconnu / non précisé</option><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
 <div class="full"><label>Lieu (facultatif)</label><input id="a-lieu" placeholder="Ex. lieu-dit, hameau, paroisse"></div>
 <div id="a-c-naiss" class="hidden"><label id="a-l-naiss">Date de naissance</label><input id="a-dnaiss" placeholder="Ex. 12/03/1880 ou 12 vendémiaire an IV"><small class="note dh" id="a-dnaiss-h"></small></div>
 <div id="a-c-deces" class="hidden"><label>Date de décès</label><input id="a-ddeces" placeholder="Ex. 02/11/1951 ou 3 pluviôse an VII"><small class="note dh" id="a-ddeces-h"></small></div>
 <div id="a-c-mar" class="hidden"><label>Nom de l’époux(se)</label><input id="a-epnom"></div><div id="a-c-mar3" class="hidden"><label>Prénom de l’époux(se)</label><input id="a-epprenom"></div><div id="a-c-mar4" class="hidden"><label>Date de naissance de l’époux(se)</label><input id="a-epnaiss" placeholder="Ex. 03/05/1878 ou 8 floréal an IV"><small class="note dh" id="a-epnaiss-h"></small></div><div id="a-c-mar2" class="hidden"><label>Date du mariage</label><input id="a-dmar" placeholder="Ex. 14/06/1905 ou 18 brumaire an VIII"><small class="note dh" id="a-dmar-h"></small></div>
 <div class="full"><label>Image de l’acte (facultatif)</label><input type="file" id="a-img" accept="image/*"></div></div>
-<div class="act"><button class="btn">Enregistrer</button><span class="note" id="a-ok"></span></div></form>
+<div class="act"><button class="btn" id="a-save">Enregistrer</button><button class="btn sec hidden" type="button" id="a-cancel-edit">Annuler la modification</button><span class="note" id="a-ok"></span></div></form><h4>Rechercher un acte à modifier</h4><form id="f-edit-search" autocomplete="off"><div class="grid"><div><label>Nom</label><input id="e-nom"></div><div><label>Prénom</label><input id="e-pre"></div><div><label>Commune</label><input id="e-com"></div><div><label>Année</label><input id="e-year" type="number"></div></div><div class="act"><button class="btn">Rechercher</button><span class="note" id="e-msg"></span></div></form><div id="e-results"></div>
 <div id="a-del" class="hidden"><h4>Suppression</h4><div class="act"><button class="btn sec" type="button" data-go="del">Supprimer un acte</button></div></div>
 <h4>Derniers documents ajoutés</h4><div id="a-list"></div>
 <div id="a-users" class="hidden"><h4>Personnes autorisées</h4><form id="f-user" autocomplete="off"><div class="grid"><div><label>Identifiant</label><input id="u-log" required autocapitalize="off"></div><div><label>Mot de passe</label><input id="u-pw" type="password" required></div></div><div class="act"><button class="btn">Ajouter cette personne</button><span class="note" id="u-ok"></span></div></form><div id="u-list" style="margin-top:14px"></div></div></div></div></section>
@@ -149,6 +147,11 @@ async function cloudInsert(o){
  let data={};try{data=await r.json()}catch{}
  if(!r.ok||!data.success)throw new Error(data.error||('Publication impossible (HTTP '+r.status+').'));
  return data.acte;
+}
+async function cloudUpdate(id,acte,image=null,thumb=null){
+ if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut modifier une archive.');
+ const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({action:'update',id,acte,image,thumb})});let data={};try{data=await r.json()}catch{}
+ if(!r.ok||!data.success)throw new Error(data.error||('Modification impossible (HTTP '+r.status+').'));return data.acte;
 }
 async function cloudDelete(id){
  if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut supprimer une archive.');
@@ -286,26 +289,24 @@ function renderRes(box,list){LAST=list;lastRes=box.id.replace('r-','');box.class
  box.innerHTML=`<h3>${list.length} résultat${list.length>1?'s':''}</h3>`+(list.length?list.map((a,k)=>`<button class="item" data-k="${k}"><span class="th">${a.thumb?`<img src="${a.thumb}" alt="">`:'▤'}</span><span class="tx"><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.deptName)} (${esc(a.dept)})</small></span><span class="tag" data-c="${GROUPS.findIndex(g=>g[0]===a.cat)}">${esc(a.type)} · ${a.year}</span></button>`).join(''):'<div class="empty">Aucun document indexé ne correspond à ces critères.</div>');
  box.querySelectorAll('.item').forEach(b=>b.onclick=()=>openAct(LAST[+b.dataset.k]))}
 const hit=(a,f)=>Object.entries(f).every(([k,v])=>{if(v===''||v==null)return true;
- if(k==='commune')return norm(a.commune)===norm(v);if(k==='nom'||k==='prenom'||k==='com')return norm(k==='com'?a.commune:a[k]).includes(norm(v));return String(a[k])===String(v)});
+ if(k==='commune'||k==='com')return norm(a.commune).includes(norm(v));if(k==='nom'||k==='prenom')return norm(a[k]).includes(norm(v));if(k==='sexe'){const z=norm(v);return String(a.sexe||'I').toUpperCase()===(z==='feminin'||z==='f'||z==='femme'?'F':z==='masculin'||z==='m'||z==='homme'?'M':z==='inconnu'||z==='i'?'I':String(v).toUpperCase())}if(k==='dept')return String(a.dept)===String(v);return norm(String(a[k]??''))===norm(String(v))});
 const gd=combo($('g-dept'),'Tapez ou choisissez un département',i=>link(i)),gc=combo($('g-com'),'Tapez ou choisissez une commune');
-const link=linkDept(gd,gc);gd.set(DEPTS);gc.disable(true);
+const link=linkDept(gd,gc);gd.set(DEPTS);gc.disable(true);$('g-cat').innerHTML='<option value="">Toutes</option>'+GROUPS.map(g=>'<option value="'+esc(g[0])+'">'+esc(g[0])+'</option>').join('');
 $('f-geo').onsubmit=async e=>{e.preventDefault();if(!gd.value){alert('Choisissez un département dans la liste.');return}
- renderRes($('r-geo'),(await all('actes')).filter(a=>hit(a,{dept:gd.value,commune:gc.item?gc.item.label:'',type:$('g-type').value,year:$('g-year').value})))};
+ renderRes($('r-geo'),(await all('actes')).filter(a=>hit(a,{dept:gd.value,commune:gc.item?gc.item.label:'',type:$('g-type').value,year:$('g-year').value,nom:$('g-nom').value,prenom:$('g-pre').value,sexe:$('g-sexe').value,cat:$('g-cat').value})))};
 $('f-id').onsubmit=async e=>{e.preventDefault();renderRes($('r-id'),(await all('actes')).filter(a=>hit(a,{nom:$('i-nom').value,prenom:$('i-pre').value,type:$('i-type').value,year:$('i-year').value})))};
-let oc=null;
+function addOtherRow(key='nom'){const wrap=document.createElement('div');wrap.className='grid o-row';wrap.style.marginBottom='9px';const opts=[['year','Année'],['type','Type de document'],['cat','Catégorie'],['dept','Département'],['com','Commune'],['nom','Nom'],['prenom','Prénom'],['sexe','Sexe']];wrap.innerHTML='<div><label>Critère</label><select class="o-key">'+opts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></div><div><label>Valeur</label><input class="o-value" placeholder="Valeur recherchée"></div><div class="act"><button class="btn sec o-remove" type="button">Retirer</button></div>';wrap.querySelector('.o-key').value=key;wrap.querySelector('.o-remove').onclick=()=>{if($('o-rows').children.length>1)wrap.remove();else wrap.querySelector('.o-value').value=''};$('o-rows').appendChild(wrap)}$('o-add').onclick=()=>addOtherRow();addOtherRow('year');
 function resetDel(){$('f-del').reset();$('d-res').innerHTML='';$('d-n').textContent=''}
 function resetAdmin(){['f-add','f-lock','f-user'].forEach(i=>$(i).reset());document.querySelectorAll('.dh').forEach(e=>e.textContent='');resetDel();ad.set(DEPTS);ac.set([]);ac.disable(true);typeUI();$('a-year').dataset.auto='';
  ['a-ok','u-ok'].forEach(i=>{const e=$(i);if(e)e.textContent=''});$('a-pw').value=$('u-pw').value='';try{localStorage.removeItem(SK)}catch{}}
-function resetSearch(){['f-geo','f-id','f-other'].forEach(i=>$(i).reset());gd.set(DEPTS);gc.set([]);gc.disable(true);$('o-crit').value='year';otherField();
+function resetSearch(){['f-geo','f-id','f-other'].forEach(i=>$(i).reset());gd.set(DEPTS);gc.set([]);gc.disable(true);$('o-rows').innerHTML='';addOtherRow('year');
  ['r-geo','r-id','r-other'].forEach(i=>{const b=$(i);b.className='res';b.innerHTML=''});lastRes=null;try{localStorage.removeItem(SK)}catch{}}
 function otherField(){const c=$('o-crit').value;$('o-lab').textContent={year:'Année',type:'Type de document',cat:'Catégorie',dept:'Département',com:'Commune',nom:'Nom'}[c];const b=$('o-box');oc=null;
  if(c==='type'){b.innerHTML='<select id="o-val">'+typeOpts(0)+'</select>'}
  else if(c==='cat'){b.innerHTML='<select id="o-val">'+GROUPS.map(g=>`<option>${esc(g[0])}</option>`).join('')+'</select>'}
  else if(c==='dept'){oc=combo(b,'Tapez ou choisissez un département');oc.set(DEPTS)}
  else b.innerHTML=`<input id="o-val" ${c==='year'?'type="number" inputmode="numeric"':''}>`}
-$('o-crit').onchange=otherField;otherField();
-$('f-other').onsubmit=async e=>{e.preventDefault();const c=$('o-crit').value,v=oc?oc.value:$('o-val').value;if(!v){alert('Renseignez le critère.');return}
- renderRes($('r-other'),(await all('actes')).filter(a=>hit(a,{[c]:v})))};
+$('f-other').onsubmit=async e=>{e.preventDefault();const f={};$('o-rows').querySelectorAll('.o-row').forEach(r=>{const k=r.querySelector('.o-key').value,v=r.querySelector('.o-value').value.trim();if(v)f[k]=v});if(!Object.keys(f).length){alert('Renseignez au moins un critère.');return}renderRes($('r-other'),(await all('actes')).filter(a=>hit(a,f)))};
 
 /* Administration : seul le propriétaire (Lucas) crée des comptes ; identifiant + mot de passe demandés à chaque accès */
 const OWNER={login:'lucas',salt:'0ac6d03602b69689dd7b90ca',hash:'781e03daf5b348c1d155cef79547c879370071a6aa642ca178b1a3222d5c8ca8'};
@@ -343,7 +344,7 @@ function loadImg(file){return new Promise((ok,ko)=>{const r=new FileReader();r.o
 $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!session){alert('Reconnectez-vous.');return}
  if(!ad.value){alert('Choisissez un département dans la liste.');return}if(!ac.value){alert('Choisissez une commune dans la liste.');return}
  try{const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
-  await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
+  await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:$('a-sexe').value,lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
   $('a-ok').textContent='Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
  catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};
 async function migrateLocalActes(){
@@ -355,6 +356,9 @@ async function migrateLocalActes(){
  }
  if(done)$('a-mem').textContent=done+' ancienne(s) archive(s) transférée(s) vers la base commune.';
 }
+let editingActId=null;function cancelEdit(){editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden');$('a-ok').textContent='';$('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);typeUI()}$('a-cancel-edit').onclick=cancelEdit;
+$('f-edit-search').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const f={nom:$('e-nom').value,prenom:$('e-pre').value,com:$('e-com').value,year:$('e-year').value};const found=(await all('actes')).filter(a=>hit(a,f)).slice(0,50);$('e-msg').textContent=found.length+' acte(s) trouvé(s).';$('e-results').innerHTML=found.length?found.map(a=>'<div class="row"><span><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b><small>'+esc(a.commune)+' · '+esc(a.type)+' · '+a.year+'</small></span><button type="button" class="btn sec" data-edit-id="'+a.id+'">Modifier</button></div>').join(''):'<div class="empty">Aucun acte correspondant.</div>'};
+$('e-results').onclick=async e=>{const b=e.target.closest('[data-edit-id]');if(!b||session?.role!=='owner')return;const a=(await all('actes')).find(x=>String(x.id)===b.dataset.editId);if(!a)return;editingActId=a.id;ad.select(a.dept);ac.select(a.commune);$('a-type').value=a.type;$('a-year').value=a.year;$('a-nom').value=a.nom||'';$('a-pre').value=a.prenom||'';$('a-sexe').value=a.sexe||'I';$('a-lieu').value=a.lieu||'';$('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');$('a-ok').textContent='Modification de l’acte n°'+a.id+' en cours.';$('f-add').scrollIntoView({behavior:'smooth',block:'start'})};
 async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
  $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b||session?.role!=='owner')return;const id=b.dataset.del;if(!confirm('Supprimer définitivement cette archive et ses images ?'))return;b.disabled=true;try{await del('actes',id);await adminList();await cnt()}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
@@ -367,16 +371,13 @@ $('f-del').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')retu
 $('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;const id=b.dataset.xd;if(!confirm('Supprimer définitivement cet acte et ses images ?'))return;b.disabled=true;try{await del('actes',id);b.closest('.row')?.remove();const left=$('d-res').querySelectorAll('[data-xd]').length;$('d-n').textContent=left+' acte'+(left>1?'s':'')+' restant'+(left>1?'s':'')}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
 
 /* Mémorisation du travail en cours : champs, listes, page et dernière recherche (jamais le mot de passe) */
-const SK='adf-state',IDS=['g-year','g-type','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-type','u-log'];
-function save(){if(restoring)return;try{const f={};IDS.forEach(i=>{const e=$(i);if(e)f[i]=e.value});f['o-crit']=$('o-crit').value;const ov=$('o-val');
- localStorage.setItem(SK,JSON.stringify({page:curPage,f,gd:gd.value,gc:gc.value,ad:ad.value,ac:ac.value,ov:oc?oc.value:(ov?ov.value:''),res:lastRes}))}catch{}}
+const SK='adf-state',IDS=['g-year','g-type','g-nom','g-pre','g-sexe','g-cat','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-sexe','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-type','u-log'];
+function save(){if(restoring)return;try{const f={};IDS.forEach(i=>{const e=$(i);if(e)f[i]=e.value});const other=[...$('o-rows').querySelectorAll('.o-row')].map(r=>[r.querySelector('.o-key').value,r.querySelector('.o-value').value]);localStorage.setItem(SK,JSON.stringify({page:curPage,f,gd:gd.value,gc:gc.value,ad:ad.value,ac:ac.value,other,res:lastRes}))}catch{}}
 ['input','change','click','keyup'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(save,80),true));
 document.addEventListener('visibilitychange',save);addEventListener('pagehide',save);
 (function restore(){let s=null;try{s=JSON.parse(localStorage.getItem(SK)||'null')}catch{}if(!s)return;restoring=true;
- try{Object.entries(s.f||{}).forEach(([i,v])=>{const e=$(i);if(e&&i!=='o-crit')e.value=v});
-  if(s.f&&s.f['o-crit']){$('o-crit').value=s.f['o-crit'];otherField()}
+ try{Object.entries(s.f||{}).forEach(([i,v])=>{const e=$(i);if(e)e.value=v});if(s.other&&s.other.length){$('o-rows').innerHTML='';s.other.forEach(([k,v])=>{addOtherRow(k);$('o-rows').lastElementChild.querySelector('.o-value').value=v})}
   if(s.gd){gd.select(s.gd);gc.select(s.gc)}if(s.ad){ad.select(s.ad);ac.select(s.ac)}
-  if(s.ov){oc?oc.select(s.ov):($('o-val').value=s.ov)}
   try{typeUI()}catch{}if(s.page&&s.page!=='home')show(s.page);
   if(s.res&&!(s.res==='geo'&&!s.gd)&&!(s.res==='other'&&!s.ov))setTimeout(()=>{restoring=false;try{$('f-'+s.res).requestSubmit()}catch{}},60)}catch{}
  setTimeout(()=>{restoring=false},400)})();
