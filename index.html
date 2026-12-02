@@ -158,7 +158,7 @@ async function del(s,k){await ready;if(!db){mem[s]=mem[s].filter(x=>x[KEY[s]]!==
  return new Promise((ok,ko)=>{const t=db.transaction(s,'readwrite');t.objectStore(s).delete(k);t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}
 
 /* Navigation */
-const pages=['home','geo','id','other','admin','del'];let session=null;
+const pages=['home','geo','id','other','admin','del'];let session=null,ownerPassword=null;
 const cnt=async()=>{try{$('st-a').textContent=(await all('actes')).length}catch{}};
 let curPage='home',lastRes=null,restoring=false;
 const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&session?.role!=='owner')p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del')session=null;pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit()}
@@ -314,8 +314,8 @@ $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim(
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
   else{const u=(await all('users')).find(x=>x.login===l&&x.role==='user');if(u&&u.hash===await sha(u.salt+pw))ok={login:u.login,role:'user'}}}
  catch{alert('Ce navigateur ne permet pas la connexion sécurisée.');return}
- if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;$('a-pw').value='';adminInit()};
-$('a-out').onclick=()=>{session=null;$('a-log').value='';adminInit()};
+ if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;ownerPassword=ok.role==='owner'?pw:null;$('a-pw').value='';adminInit()};
+$('a-out').onclick=()=>{session=null;ownerPassword=null;$('a-log').value='';adminInit()};
 $('f-user').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const l=$('u-log').value.trim().toLowerCase();
  if(!l||l===OWNER.login||(await all('users')).some(u=>u.login===l)){alert('Identifiant indisponible.');return}
  await put('users',await mk(l,$('u-pw').value));$('u-log').value=$('u-pw').value='';$('u-ok').textContent='Personne ajoutée.';userList()};
@@ -337,16 +337,23 @@ function loadImg(file){return new Promise((ok,ko)=>{const r=new FileReader();r.o
 $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!session){alert('Reconnectez-vous.');return}
  if(!ad.value){alert('Choisissez un département dans la liste.');return}if(!ac.value){alert('Choisissez une commune dans la liste.');return}
  try{const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
-  await put('actes',{dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),image:im.image,thumb:im.thumb,par:session.login,created:Date.now()});
-  $('a-ok').textContent='Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
+  const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),lieu:$('a-lieu').value.trim(),...tv(),par:session.login,created:Date.now()};
+  if(session.role==='owner'){
+   if(!ownerPassword)throw new Error('Reconnectez-vous en tant que propriétaire.');
+   const response=await fetch(SB_URL+'/functions/v1/rapid-responder',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'x-admin-password':ownerPassword},body:JSON.stringify({acte,image:im.image,thumb:im.thumb})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'Erreur Supabase HTTP '+response.status);
+   remoteActesCache=null;
+  }else{await put('actes',{...acte,image:im.image,thumb:im.thumb})}
+  $('a-ok').textContent=session.role==='owner'?'Document publié sur le site.':'Document enregistré.';['a-year','a-nom','a-pre','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-dmar','a-img'].forEach(i=>$(i).value='');$('a-year').dataset.auto='';document.querySelectorAll('.dh').forEach(e=>e.textContent='');adminList();cnt()}
  catch(err){alert('Enregistrement impossible : '+(err&&err.message||err&&err.name||'stockage plein ou indisponible'))}};
-async function adminList(){const l=(await all('actes')).filter(a=>!a.remote).sort((a,b)=>b.created-a.created).slice(0,50);
- $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
+async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
+ $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}${a.remote?' · publié':''}</small></span>${a.remote?'':'<button class="btn sec" data-del="'+a.id+'">Supprimer</button>'}</div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(b&&confirm('Supprimer ce document ?')){await del('actes',+b.dataset.del);adminList();cnt()}};
 
 $('f-del').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const n=$('d-nom').value,p=$('d-pre').value;
  if(!n.trim()&&!p.trim()){$('d-n').textContent='Saisissez un nom ou un prénom.';$('d-res').innerHTML='';return}
- const l=(await all('actes')).filter(a=>hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
+ const l=(await all('actes')).filter(a=>!a.remote&&hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
  $('d-n').textContent=l.length+' acte'+(l.length>1?'s':'')+' trouvé'+(l.length>1?'s':'');
  $('d-res').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} (${esc(a.dept)}) · ${esc(a.type)} ${a.year}</small></span><button class="btn sec" type="button" data-xd="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun acte ne correspond.</div>'};
 $('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;if(confirm('Supprimer définitivement cet acte ?')){await del('actes',+b.dataset.xd);b.closest('.row').remove();adminList();cnt();$('d-n').textContent='Acte supprimé de l’indexation.'}};
