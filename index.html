@@ -519,9 +519,24 @@ $('f-del').onsubmit=async e=>{
 };
 $('d-res').onclick=async e=>{
  const edit=e.target.closest('[data-edit-id]');
- if(edit&&session?.role==='owner'){
-  const a=(await all('actes')).find(x=>String(x.id)===edit.dataset.editId);if(!a)return;
-  editingActId=a.id;ad.select(a.dept);ac.select(a.commune);$('a-type').value=a.type;$('a-year').value=a.year;$('a-nom').value=a.nom||'';$('a-pre').value=a.prenom||'';$('a-sexe').value=a.sexe||'I';ald.select(a.lieu_dept||'');if(a.lieu)alc.select(a.lieu);aeld.select(a.ep_lieu_dept||'');if(a.ep_lieu)aelc.select(a.ep_lieu);$('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');$('a-ok').textContent='Modification de l’acte n°'+a.id+' en cours.';$('f-add').scrollIntoView({behavior:'smooth',block:'start'});return;
+ if(edit){
+  if(session?.role!=='owner'){alert('Seul le compte propriétaire peut modifier un acte.');return}
+  edit.disabled=true;
+  try{
+   const a=(await all('actes')).find(x=>String(x.id)===edit.dataset.editId);
+   if(!a)throw new Error('Acte introuvable. Relance la recherche.');
+   editingActId=a.id;
+   ad.select(a.dept);ac.select(a.commune);
+   ald.select(a.lieu_dept||'');if(a.lieu)alc.select(a.lieu);
+   aeld.select(a.ep_lieu_dept||'');if(a.ep_lieu)aelc.select(a.ep_lieu);
+   $('a-type').value=a.type;$('a-year').value=a.year;$('a-nom').value=a.nom||'';$('a-pre').value=a.prenom||'';$('a-sexe').value=a.sexe||'I';
+   $('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';
+   typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');
+   $('a-ok').textContent='Modification de l’acte n°'+a.id+' : modifie les champs puis clique sur Enregistrer les modifications.';
+   $('f-add').scrollIntoView({behavior:'smooth',block:'start'});$('a-nom').focus();
+  }catch(err){alert('Impossible d’ouvrir la modification : '+(err.message||err))}
+  finally{edit.disabled=false}
+  return;
  }
  const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;const id=b.dataset.xd;
  if(!confirm('Supprimer définitivement cet acte et ses images ?'))return;b.disabled=true;
