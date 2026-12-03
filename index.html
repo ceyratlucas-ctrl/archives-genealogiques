@@ -304,23 +304,36 @@ function relatives(a){
  });
  return out.sort((x,y)=>(Number(y.sameSurname)-Number(x.sameSurname))||(y.sc-x.sc));
 }
+function otherActs(a){
+ const clean=x=>String(x??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\\s+/g,' ').trim();
+ const surname=clean(a.nom),spouse=clean(a.epoux);if(!surname)return [];
+ return IDX.filter(b=>String(b.id)!==String(a.id)&&(clean(b.nom)===surname||(spouse&&clean(b.nom)===spouse)||clean(b.epoux)===surname)).map(b=>{
+  let score=0,why=[];if(clean(b.nom)===surname){score+=10;why.push('Même nom de famille')}
+  if(spouse&&clean(b.nom)===spouse){score+=8;why.push('Nom correspondant au conjoint / à la conjointe')}
+  if(clean(b.epoux)===surname){score+=8;why.push('Nom retrouvé chez le conjoint / la conjointe')}
+  if(clean(a.prenom)&&clean(a.prenom)===clean(b.prenom)){score+=5;why.push('Même prénom')}
+  if(clean(a.naiss)&&clean(a.naiss)===clean(b.naiss)){score+=8;why.push('Même date de naissance')}
+  if(clean(a.commune)&&clean(a.commune)===clean(b.commune)){score+=2;why.push('Même commune')}
+  return {id:b.id,nom:b.nom,pre:b.prenom||'',type:b.type,year:b.year,com:b.commune,dep:b.dept,score,why};
+ }).sort((x,y)=>y.score-x.score);
+}
 function viewerEnq(){
- var b=document.getElementById('enq');if(!b)return;
- var rel=[];try{rel=JSON.parse(document.body.dataset.rel||'[]')}catch(e){}
+ var b=document.getElementById('enq'),ob=document.getElementById('other-acts');if(!b||!ob)return;
+ var rel=[],others=[];try{rel=JSON.parse(document.body.dataset.rel||'[]');others=JSON.parse(document.body.dataset.other||'[]')}catch(e){}
  var p=document.createElement('div');p.id='enqp';
  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
- b.onclick=function(){
-  p.innerHTML='';var bx=el('div','bx');bx.appendChild(el('h3',0,'Enquête : actes possiblement liés'));
-  bx.appendChild(el('div','mu',rel.length?rel.length+' acte'+(rel.length>1?'s':'')+' à examiner, du plus au moins probable.':'Aucun autre acte indexé ne semble lié à celui-ci.'));
-  rel.forEach(function(r){var it=el('div','it');it.style.cursor='pointer';it.title='Ouvrir cet acte';it.onclick=function(){var t=window.opener&&!window.opener.closed?window.opener:parent;try{t.postMessage({t:'adf-open',id:r.id},'*')}catch(e){}};it.appendChild(el('b',0,(r.nom||'').toUpperCase()+' '+r.pre));it.appendChild(el('small',0,r.type+' · '+r.year+' · '+r.com+' ('+r.dep+')'));it.appendChild(el('small',0,r.why.join(' · ')));bx.appendChild(it)});
-  bx.appendChild(el('div','w','Ces rapprochements sont indicatifs : ils reposent uniquement sur les noms, lieux et dates indexés et ne sont pas fiables à 100 %. Vérifiez toujours dans les registres originaux.'));
-  var c=el('button',0,'Fermer');c.style.marginTop='14px';c.onclick=function(){p.classList.remove('on')};bx.appendChild(c);
-  p.appendChild(bx);p.classList.add('on')};
+ function show(title,items,isOther){
+  p.innerHTML='';var bx=el('div','bx');bx.appendChild(el('h3',0,title));bx.appendChild(el('div','mu',items.length?items.length+' acte'+(items.length>1?'s':'')+' à examiner.':'Aucun autre acte indexé trouvé.'));
+  items.forEach(function(r){var it=el('div','it');it.style.cursor='pointer';it.title='Ouvrir cet acte';it.onclick=function(){var t=window.opener&&!window.opener.closed?window.opener:parent;try{t.postMessage({t:'adf-open',id:r.id},'*')}catch(e){}};it.appendChild(el('b',0,(r.nom||'').toUpperCase()+' '+r.pre));it.appendChild(el('small',0,r.type+' · '+r.year+' · '+r.com+' ('+r.dep+')'));it.appendChild(el('small',0,(r.why||[]).join(' · ')));bx.appendChild(it)});
+  bx.appendChild(el('div','w',isOther?'Attention : ces actes peuvent concerner la même personne, mais ce n’est pas garanti. Vérifie les prénoms, dates et lieux dans les registres originaux avant de les rattacher.':'Ces rapprochements sont indicatifs et ne prouvent pas un lien familial. Vérifiez toujours dans les registres originaux.'));
+  var c=el('button',0,'Fermer');c.style.marginTop='14px';c.onclick=function(){p.classList.remove('on')};bx.appendChild(c);p.appendChild(bx);p.classList.add('on')
+ }
+ b.onclick=function(){show('Enquête : actes possiblement liés',rel,false)};
+ ob.onclick=function(){show('Autres actes possiblement de cette personne',others,true)};
  p.onclick=function(e){if(e.target===p)p.classList.remove('on')};
- window.addEventListener('message',function(e){var m=e.data;if(m&&m.t==='adf-html'&&typeof m.html==='string'){document.open();document.write(m.html);document.close()}});
  document.body.appendChild(p)}
 function viewerHTML(a){
- const SHELF=getComputedStyle(document.documentElement).getPropertyValue('--fond').trim(),WM='url("data:image/svg+xml,'+encodeURIComponent(LOGO.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))+'")',fn=[a.nom,a.prenom,a.type,a.year].filter(Boolean).join('_').replace(/[^\p{L}\p{N}\-]+/gu,'_'),rows=ficheRows(a),rel=relatives(a);
+ const SHELF=getComputedStyle(document.documentElement).getPropertyValue('--fond').trim(),WM='url("data:image/svg+xml,'+encodeURIComponent(LOGO.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))+'")',fn=[a.nom,a.prenom,a.type,a.year].filter(Boolean).join('_').replace(/[^\p{L}\p{N}\-]+/gu,'_'),rows=ficheRows(a),rel=relatives(a),others=otherActs(a);
  const back="(function(){try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch(e){}if(parent!==window){parent.postMessage('adf-close','*')}else{window.close()}})()";
  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.nom)} — ${esc(a.type)} ${a.year}</title>
 <style>*{box-sizing:border-box}html,body{height:100%}body{margin:0;color:#f4ead2;font:16px/1.5 Georgia,serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:linear-gradient(180deg,#3a241699,#2a1a10d9 60%),${SHELF} center/cover fixed #2a1a10}
@@ -332,11 +345,11 @@ function viewerHTML(a){
 .fiche h2{font-weight:normal;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#d9b86c;margin:0 0 14px}.fiche dl{margin:0}.fiche dt{font:11px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#d6a35e;margin-top:13px}.fiche dd{margin:2px 0 0;font-size:17px;word-break:break-word;white-space:pre-wrap}
 #stage{position:relative;overflow:hidden;touch-action:none;background:#120b0666;cursor:grab}#stage:before{content:"";position:absolute;inset:0;background:${WM} center/min(26%,170px) no-repeat;opacity:.22;pointer-events:none}#im{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;border-radius:4px;box-shadow:0 10px 40px #3b2a1a66}
 .none{margin:40px;padding:22px;border:1px dashed #7a6149;border-radius:16px;color:#cdbca2}
-@media(max-width:760px){.main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.fiche{max-height:32vh;border-right:0;border-bottom:1px solid #ffffff1f;padding:14px 18px}.brand{padding:8px}.brand svg{width:34px;height:34px}}.brand{position:relative}#enq{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;padding:9px 16px;border:1px solid #d9b86c;background:#2a1a10cc;color:#f4ead2;cursor:pointer;border-radius:999px}#enq:hover{background:#d9b86c;color:#2a1a10}
+@media(max-width:760px){.main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.fiche{max-height:32vh;border-right:0;border-bottom:1px solid #ffffff1f;padding:14px 18px}.brand{padding:8px}.brand svg{width:34px;height:34px}}.brand{position:relative}.view-actions{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.view-actions button{font:12px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:9px 13px;border:1px solid #d9b86c;background:#2a1a10cc;color:#f4ead2;cursor:pointer;border-radius:999px}.view-actions button:hover{background:#d9b86c;color:#2a1a10}
 #enqp{position:fixed;inset:0;background:#120b06d9;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#enqp.on{display:flex}#enqp .bx{background:#2b1d13;border:1px solid #5a4430;border-radius:14px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:20px}#enqp h3{margin:0 0 4px;font-weight:normal;color:#d9b86c;font-size:1.2rem}#enqp .mu{color:#cdbca2;font-size:.9rem}#enqp .it{border:1px solid #5a4430;border-radius:10px;padding:10px 12px;margin-top:10px}#enqp .it small{display:block;color:#cdbca2}#enqp .w{margin-top:16px;padding:12px;border-left:3px solid #d9b86c;background:#00000033;font-size:.9rem}#enqp button{font:12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;padding:9px 16px;border:1px solid #5a4430;background:transparent;color:#f4ead2;cursor:pointer;border-radius:999px}
-@media(max-width:760px){#enq{position:static;transform:none;margin-left:auto;padding:7px 12px}}</style></head>
-<body data-fn="${esc(fn)}" data-lines="${esc(JSON.stringify(rows))}" data-rel="${esc(JSON.stringify(rel))}">
-<div class="brand">${LOGO}<b>Archives de France</b><button id="enq" type="button">Enquêter</button></div>
+@media(max-width:760px){.brand{flex-wrap:wrap}.view-actions{position:static;transform:none;width:100%;justify-content:center}.view-actions button{padding:7px 10px}}</style></head>
+<body data-fn="${esc(fn)}" data-lines="${esc(JSON.stringify(rows))}" data-rel="${esc(JSON.stringify(rel))}" data-other="${esc(JSON.stringify(others))}">
+<div class="brand">${LOGO}<b>Archives de France</b><div class="view-actions"><button id="enq" type="button">Enquêter</button><button id="other-acts" type="button">Voir les autres actes</button></div></div>
 <div class="bar"><button onclick="${back}">← Retour aux recherches</button><div>${a.image?'<button class="z" id="zo" aria-label="Dézoomer">−</button><button class="z" id="zr">Ajuster</button><button class="z" id="zi" aria-label="Zoomer">+</button>':''}<button id="dl">Télécharger (PNG)</button></div></div>
 <div class="main"><aside class="fiche"><h2>Fiche</h2><dl>${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></aside>
 <div id="stage">${a.image?`<img id="im" crossorigin="anonymous" src="${a.image}" alt="Document" draggable="false">`:'<div class="none">Aucune image n’est associée à ce document. Le bouton « Télécharger » enregistre la fiche en PNG.</div>'}</div></div>
