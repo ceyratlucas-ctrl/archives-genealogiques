@@ -167,13 +167,15 @@ async function cloudInsert(o){
  return data.acte;
 }
 async function cloudUpdate(id,acte,image=null,thumb=null){
- if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut modifier une archive.');
- const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({action:'update',id,acte,image,thumb})});let data={};try{data=await r.json()}catch{}
+ if(!session)throw new Error('Connecte-toi avec un compte autorisé pour modifier une archive.');
+ const headers={'Content-Type':'application/json'};if(session.role==='owner')headers['x-admin-password']=adminSecret;else{if(!contributorPassword)throw new Error('Reconnecte-toi pour modifier avec ce compte.');headers['x-contributor-login']=session.login;headers['x-contributor-password']=contributorPassword;}
+ const r=await fetch(RAPID_URL,{method:'POST',headers,body:JSON.stringify({action:'update',id,acte,image,thumb})});let data={};try{data=await r.json()}catch{}
  if(!r.ok||!data.success)throw new Error(data.error||('Modification impossible (HTTP '+r.status+').'));return data.acte;
 }
 async function cloudDelete(id){
- if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut supprimer une archive.');
- const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({action:'delete',id})});
+ if(!session)throw new Error('Connecte-toi avec un compte autorisé pour supprimer une archive.');
+ const headers={'Content-Type':'application/json'};if(session.role==='owner')headers['x-admin-password']=adminSecret;else{if(!contributorPassword)throw new Error('Reconnecte-toi pour supprimer avec ce compte.');headers['x-contributor-login']=session.login;headers['x-contributor-password']=contributorPassword;}
+ const r=await fetch(RAPID_URL,{method:'POST',headers,body:JSON.stringify({action:'delete',id})});
  let data={};try{data=await r.json()}catch{}
  if(!r.ok||!data.success)throw new Error(data.error||('Suppression impossible (HTTP '+r.status+').'));
  return data;
@@ -230,7 +232,7 @@ if(contactForm) contactForm.addEventListener('submit',async e=>{
 const pages=['home','geo','id','other','contact','map','admin','del'];let session=null,adminSecret='',contributorPassword='';
 const cnt=async()=>{try{$('st-a').textContent=(await all('actes')).length}catch{}};
 let curPage='home',lastRes=null,restoring=false;
-const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&session?.role!=='owner')p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del'){session=null;adminSecret=''}pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit();if(p==='map')setTimeout(()=>initArchiveMap(),0)}
+const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&!session)p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del'){session=null;adminSecret=''}pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit();if(p==='map')setTimeout(()=>initArchiveMap(),0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();show(b.dataset.go)}});
 $('home').onclick=e=>{e.preventDefault();show('home')};$('adm').onclick=()=>show('admin');cnt();
 
@@ -433,7 +435,7 @@ const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new T
 const mk=async(login,pw)=>{const salt=rnd();return{login:login.trim().toLowerCase(),salt,hash:await sha(salt+pw),role:'user'}};
 async function adminInit(){
  $('a-lock').classList.toggle('hidden',!!session);$('a-main').classList.toggle('hidden',!session);$('a-msg').textContent='Accès réservé aux personnes autorisées.';
- if(session){const o=session.role==='owner';$('a-who').textContent=session.login+(o?' (propriétaire)':'');$('a-users').classList.toggle('hidden',!o);$('a-del').classList.toggle('hidden',!o);
+ if(session){const o=session.role==='owner';$('a-who').textContent=session.login+(o?' (propriétaire)':'');$('a-users').classList.toggle('hidden',!o);$('a-del').classList.toggle('hidden',!session);
   $('a-mem').textContent='Archives partagées : Supabase. Les nouvelles publications sont visibles par tous.';adminList();adminRanking();if(o)userList()}}
 $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim().toLowerCase(),pw=$('a-pw').value;let ok=null;
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
@@ -517,7 +519,7 @@ async function adminList(){const l=(await all('actes')).sort((a,b)=>(b.created||
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b||session?.role!=='owner')return;const id=b.dataset.del;if(!confirm('Supprimer définitivement cette archive et ses images ?'))return;b.disabled=true;try{await del('actes',id);await adminList();await cnt()}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
 
 $('f-del').onsubmit=async e=>{
- e.preventDefault();if(session?.role!=='owner')return;
+ e.preventDefault();if(!session)return;
  const f={type:$('d-type').value,nom:$('d-nom').value.trim(),prenom:$('d-pre').value.trim(),dep:$('d-dep').value.trim(),commune:$('d-com').value.trim(),date:$('d-date').value.trim()};
  if(!Object.values(f).some(Boolean)){$('d-n').textContent='Renseignez au moins un critère.';$('d-res').innerHTML='';return}
  const norm=v=>(v||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -534,7 +536,7 @@ $('f-del').onsubmit=async e=>{
 };
 window.adfEditAct=async function(id){
  try{
-  if(!session||session.role!=='owner'){alert('Connecte-toi avec le compte propriétaire pour modifier cet acte.');return}
+  if(!session){alert('Connecte-toi avec un compte autorisé pour modifier cet acte.');return}
   const a=(await all('actes')).find(x=>String(x.id)===String(id));
   if(!a){alert('Acte introuvable. Relance la recherche.');return}
   editingActId=a.id;
@@ -569,7 +571,7 @@ $('d-res').onclick=async e=>{
   finally{edit.disabled=false}
   return;
  }
- const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;const id=b.dataset.xd;
+ const b=e.target.closest('[data-xd]');if(!b||!session)return;const id=b.dataset.xd;
  if(!confirm('Supprimer définitivement cet acte et ses images ?'))return;b.disabled=true;
  try{await del('actes',id);b.closest('details')?.remove();const left=$('d-res').querySelectorAll('[data-xd]').length;$('d-n').textContent=left+' acte(s) restant(s)';await adminList();await cnt()}
  catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}
