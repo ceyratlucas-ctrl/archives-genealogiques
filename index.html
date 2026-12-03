@@ -434,7 +434,7 @@ async function adminInit(){
   $('a-mem').textContent='Archives partagées : Supabase. Les nouvelles publications du propriétaire sont visibles par tous.';adminList();if(o)userList()}}
 $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim().toLowerCase(),pw=$('a-pw').value;let ok=null;
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
-  else{const result=await userCloud('user_login',{login:l,hash:await sha((await getUserSalt(l))+pw)});if(result.user)ok={login:result.user.login,role:'user'}}}
+  else{const result=await userCloud('user_login',{login:l,password:pw});if(result.user)ok={login:result.user.login,role:'user'}}}
  catch(err){alert('Connexion impossible : '+(err.message||err));return}
  if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;adminSecret=ok.role==='owner'?pw:'';$('a-pw').value='';adminInit()};
 $('a-out').onclick=()=>{session=null;adminSecret='';$('a-log').value='';adminInit()};
@@ -442,7 +442,6 @@ $('f-user').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')ret
  if(!l||l===OWNER.login){alert('Identifiant indisponible.');return}
  try{await userCloud('user_add',{user:await mk(l,$('u-pw').value)},true);$('u-log').value=$('u-pw').value='';$('u-ok').textContent='Personne ajoutée sur tous les appareils.';userList()}
  catch(err){alert('Ajout impossible : '+(err.message||err))}};
-async function getUserSalt(login){const result=await userCloud('user_salt',{login});return result.salt||''}
 async function userList(){try{const us=(await userCloud('user_list',{},true)).users||[];$('u-list').innerHTML=us.length?us.map(u=>`<div class="row"><span>${esc(u.login)}<small>Contributeur</small></span><button class="btn sec" data-u="${esc(u.login)}">Retirer</button></div>`).join(''):'<div class="empty">Aucune autre personne autorisée.</div>'}catch(err){$('u-list').textContent=err.message||'Impossible de charger les comptes.'}}
 $('u-list').onclick=async e=>{const b=e.target.closest('[data-u]');if(b&&session?.role==='owner'&&confirm('Retirer cette personne de tous les appareils ?')){try{await userCloud('user_delete',{login:b.dataset.u},true);userList()}catch(err){alert('Suppression impossible : '+(err.message||err))}}};
 /* Sauvegarde / restauration */
