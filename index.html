@@ -532,7 +532,7 @@ window.adfEditAct=async function(id){
   $('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';
   typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');
   $('a-ok').textContent='Modification de l’acte n°'+a.id+' : modifie les champs puis clique sur Enregistrer les modifications.';
-  $('f-add').scrollIntoView({behavior:'smooth',block:'start'});$('a-nom').focus();
+  show('admin');setTimeout(()=>$('f-add').scrollIntoView({behavior:'smooth',block:'start'}),80);$('a-nom').focus();
  }catch(err){alert('Impossible d’ouvrir la modification : '+(err.message||err))}
 };
 $('d-res').onclick=async e=>{
