@@ -77,13 +77,13 @@ footer{border-top:1px solid var(--line);padding:38px 0;margin-top:40px;text-alig
 <div id="a-c-deces" class="hidden"><label>Date de décès</label><input id="a-ddeces" placeholder="Ex. 02/11/1951 ou 3 pluviôse an VII"><small class="note dh" id="a-ddeces-h"></small></div>
 <div id="a-c-mar" class="full hidden"><label id="a-l-epnom">Nom de l’époux(se)</label><input id="a-epnom"></div><div id="a-c-mar3" class="hidden"><label id="a-l-epprenom">Prénom de l’époux(se)</label><input id="a-epprenom"></div><div id="a-c-mar4" class="hidden"><label id="a-l-epnaiss">Date de naissance de l’époux(se)</label><input id="a-epnaiss" placeholder="Ex. 03/05/1878 ou 8 floréal an IV"><small class="note dh" id="a-epnaiss-h"></small></div><div class="full hidden" id="a-c-ep-lieu"><label>Département de naissance de la femme (facultatif)</label><div class="cb" id="a-ep-lieu-dept"></div><label>Commune de naissance de la femme</label><div class="cb" id="a-ep-lieu-com"></div></div><div id="a-c-mar2" class="hidden"><label>Date du mariage</label><input id="a-dmar" placeholder="Ex. 14/06/1905 ou 18 brumaire an VIII"><small class="note dh" id="a-dmar-h"></small></div>
 <div class="full"><label>Image de l’acte (facultatif)</label><input type="file" id="a-img" accept="image/*"></div></div>
-<div class="act"><button class="btn" id="a-save">Enregistrer</button><button class="btn sec hidden" type="button" id="a-cancel-edit">Annuler la modification</button><span class="note" id="a-ok"></span></div></form><h4>Rechercher un acte à modifier</h4><form id="f-edit-search" autocomplete="off"><div class="grid"><div><label>Nom</label><input id="e-nom"></div><div><label>Prénom</label><input id="e-pre"></div><div><label>Commune</label><input id="e-com"></div><div><label>Année</label><input id="e-year" type="number"></div></div><div class="act"><button class="btn">Rechercher</button><span class="note" id="e-msg"></span></div></form><div id="e-results"></div>
-<div id="a-del" class="hidden"><h4>Suppression</h4><div class="act"><button class="btn sec" type="button" data-go="del">Supprimer un acte</button></div></div>
+<div class="act"><button class="btn" id="a-save">Enregistrer</button><button class="btn sec hidden" type="button" id="a-cancel-edit">Annuler la modification</button><span class="note" id="a-ok"></span></div></form>
+<div id="a-del" class="hidden"><h4>Suppression</h4><div class="act"><button class="btn sec" type="button" data-go="del">Rechercher un acte</button></div></div>
 <h4>Derniers documents ajoutés</h4><div id="a-list"></div>
 <div id="a-users" class="hidden"><h4>Personnes autorisées</h4><form id="f-user" autocomplete="off"><div class="grid"><div><label>Identifiant</label><input id="u-log" required autocapitalize="off"></div><div><label>Mot de passe</label><input id="u-pw" type="password" required></div></div><div class="act"><button class="btn">Ajouter cette personne</button><span class="note" id="u-ok"></span></div></form><div id="u-list" style="margin-top:14px"></div></div></div></div></section>
 
-<section id="p-del" class="hidden"><button class="back" data-go="admin">← Retour</button><div class="panel"><h2>Supprimer un acte</h2><p class="sub">Recherchez l’acte, puis supprimez-le de l’indexation.</p>
-<form id="f-del" autocomplete="off"><div class="grid"><div><label>Nom</label><input id="d-nom"></div><div><label>Prénom</label><input id="d-pre"></div></div><div class="act"><button class="btn">Rechercher</button><span class="note" id="d-n"></span></div></form><div id="d-res" style="margin-top:18px"></div></div></section>
+<section id="p-del" class="hidden"><button class="back" data-go="admin">← Retour</button><div class="panel"><h2>Rechercher un acte</h2><p class="sub">Renseignez un ou plusieurs critères, consultez la fiche, puis choisissez de modifier ou supprimer l’acte.</p>
+<form id="f-del" autocomplete="off"><div class="grid"><div><label>Type d’acte</label><select id="d-type"><option value="">Tous les types</option><option>Naissance</option><option>Mariage</option><option>Décès</option><option>Baptême</option><option>Sépulture</option></select></div><div><label>Prénom</label><input id="d-pre"></div><div><label>Nom</label><input id="d-nom"></div><div><label>Département</label><input id="d-dep" placeholder="Nom ou code du département"></div><div><label>Commune</label><input id="d-com"></div><div><label>Date</label><input id="d-date" placeholder="Année ou date (ex. 1905)"></div></div><div class="act"><button class="btn">Rechercher</button><span class="note" id="d-n"></span></div></form><div id="d-res" style="margin-top:18px"></div></div></section>
 </main>
 <footer><div class="wrap">Archives de France · Actes et documents numérisés · Consultation libre et gratuite · <button id="adm">Administration</button></div></footer>
 <script>
@@ -496,18 +496,38 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
  if(done)$('a-mem').textContent=done+' ancienne(s) archive(s) transférée(s) vers la base commune.';
 }
 let editingActId=null;function cancelEdit(){editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden');$('a-ok').textContent='';$('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);ald.set(DEPTS);alc.set([]);alc.disable(true);aeld.set(DEPTS);aelc.set([]);aelc.disable(true);typeUI()}$('a-cancel-edit').onclick=cancelEdit;
-$('f-edit-search').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const f={nom:$('e-nom').value,prenom:$('e-pre').value,com:$('e-com').value,year:$('e-year').value};const found=(await all('actes')).filter(a=>hit(a,f)).slice(0,50);$('e-msg').textContent=found.length+' acte(s) trouvé(s).';$('e-results').innerHTML=found.length?found.map(a=>'<div class="row"><span><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b><small>'+esc(a.commune)+' · '+esc(a.type)+' · '+a.year+'</small></span><button type="button" class="btn sec" data-edit-id="'+a.id+'">Modifier</button></div>').join(''):'<div class="empty">Aucun acte correspondant.</div>'};
-$('e-results').onclick=async e=>{const b=e.target.closest('[data-edit-id]');if(!b||session?.role!=='owner')return;const a=(await all('actes')).find(x=>String(x.id)===b.dataset.editId);if(!a)return;editingActId=a.id;ad.select(a.dept);ac.select(a.commune);$('a-type').value=a.type;$('a-year').value=a.year;$('a-nom').value=a.nom||'';$('a-pre').value=a.prenom||'';$('a-sexe').value=a.sexe||'I';ald.select(a.lieu_dept||'');if(a.lieu)alc.select(a.lieu);aeld.select(a.ep_lieu_dept||'');if(a.ep_lieu)aelc.select(a.ep_lieu);$('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');$('a-ok').textContent='Modification de l’acte n°'+a.id+' en cours.';$('f-add').scrollIntoView({behavior:'smooth',block:'start'})};
+
 async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
  $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b||session?.role!=='owner')return;const id=b.dataset.del;if(!confirm('Supprimer définitivement cette archive et ses images ?'))return;b.disabled=true;try{await del('actes',id);await adminList();await cnt()}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
 
-$('f-del').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const n=$('d-nom').value,p=$('d-pre').value;
- if(!n.trim()&&!p.trim()){$('d-n').textContent='Saisissez un nom ou un prénom.';$('d-res').innerHTML='';return}
- const l=(await all('actes')).filter(a=>hit(a,{nom:n,prenom:p})).sort((a,b)=>(b.created||0)-(a.created||0));
- $('d-n').textContent=l.length+' acte'+(l.length>1?'s':'')+' trouvé'+(l.length>1?'s':'');
- $('d-res').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} (${esc(a.dept)}) · ${esc(a.type)} ${a.year}</small></span><button class="btn sec" type="button" data-xd="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun acte ne correspond.</div>'};
-$('d-res').onclick=async e=>{const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;const id=b.dataset.xd;if(!confirm('Supprimer définitivement cet acte et ses images ?'))return;b.disabled=true;try{await del('actes',id);b.closest('.row')?.remove();const left=$('d-res').querySelectorAll('[data-xd]').length;$('d-n').textContent=left+' acte'+(left>1?'s':'')+' restant'+(left>1?'s':'')}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
+$('f-del').onsubmit=async e=>{
+ e.preventDefault();if(session?.role!=='owner')return;
+ const f={type:$('d-type').value,nom:$('d-nom').value.trim(),prenom:$('d-pre').value.trim(),dep:$('d-dep').value.trim(),commune:$('d-com').value.trim(),date:$('d-date').value.trim()};
+ if(!Object.values(f).some(Boolean)){$('d-n').textContent='Renseignez au moins un critère.';$('d-res').innerHTML='';return}
+ const norm=v=>(v||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const contains=(v,q)=>!q||norm(v).includes(norm(q));
+ const found=(await all('actes')).filter(a=>{
+  const dateFields=[a.year,a.naiss,a.deces,a.dmar].filter(Boolean).join(' ');
+  return contains(a.type,f.type)&&contains(a.nom,f.nom)&&contains(a.prenom,f.prenom)&&contains([a.dept,a.deptName].filter(Boolean).join(' '),f.dep)&&contains(a.commune,f.commune)&&contains(dateFields,f.date);
+ }).sort((a,b)=>(b.created||0)-(a.created||0));
+ $('d-n').textContent=found.length+' acte(s) trouvé(s).';
+ $('d-res').innerHTML=found.length?found.map(a=>{
+  const fiche=ficheRows(a).map(r=>'<div><b>'+esc(r[0])+' :</b> '+esc(r[1])+'</div>').join('');
+  return '<details class="panel" style="margin:12px 0;padding:14px"><summary style="cursor:pointer"><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b> — '+esc(a.type)+' · '+esc(a.commune)+' · '+esc(a.year)+'</summary><div style="margin:12px 0;line-height:1.7">'+fiche+'</div><div class="act"><button type="button" class="btn" data-edit-id="'+a.id+'">Modifier</button><button type="button" class="btn sec" data-xd="'+a.id+'">Supprimer</button></div></details>';
+ }).join(''):'<div class="empty">Aucun acte ne correspond.</div>';
+};
+$('d-res').onclick=async e=>{
+ const edit=e.target.closest('[data-edit-id]');
+ if(edit&&session?.role==='owner'){
+  const a=(await all('actes')).find(x=>String(x.id)===edit.dataset.editId);if(!a)return;
+  editingActId=a.id;ad.select(a.dept);ac.select(a.commune);$('a-type').value=a.type;$('a-year').value=a.year;$('a-nom').value=a.nom||'';$('a-pre').value=a.prenom||'';$('a-sexe').value=a.sexe||'I';ald.select(a.lieu_dept||'');if(a.lieu)alc.select(a.lieu);aeld.select(a.ep_lieu_dept||'');if(a.ep_lieu)aelc.select(a.ep_lieu);$('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');$('a-ok').textContent='Modification de l’acte n°'+a.id+' en cours.';$('f-add').scrollIntoView({behavior:'smooth',block:'start'});return;
+ }
+ const b=e.target.closest('[data-xd]');if(!b||session?.role!=='owner')return;const id=b.dataset.xd;
+ if(!confirm('Supprimer définitivement cet acte et ses images ?'))return;b.disabled=true;
+ try{await del('actes',id);b.closest('details')?.remove();const left=$('d-res').querySelectorAll('[data-xd]').length;$('d-n').textContent=left+' acte(s) restant(s)';await adminList();await cnt()}
+ catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}
+};
 
 /* Mémorisation du travail en cours : champs, listes, page et dernière recherche (jamais le mot de passe) */
 const SK='adf-state',IDS=['g-year','g-type','g-nom','g-pre','g-sexe','g-cat','i-nom','i-pre','i-type','i-year','a-log','a-year','a-nom','a-pre','a-sexe','a-lieu','a-dnaiss','a-ddeces','a-epnom','a-epprenom','a-epnaiss','a-dmar','a-type','u-log'];
