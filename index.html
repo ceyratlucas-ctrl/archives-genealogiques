@@ -375,7 +375,7 @@ function viewerHTML(a,canEdit=false){
 function anchorSave(b,fn){const u=URL.createObjectURL(b),el=document.createElement('a');el.href=u;el.download=fn;document.body.appendChild(el);el.click();setTimeout(()=>{el.remove();URL.revokeObjectURL(u)},4000)}
 async function saveFile(data,fn){try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:fn,data});return}}catch(e){if(e&&e.code==='declined')return}anchorSave(data instanceof Blob?data:new Blob([data]),fn)}
 addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='adf-dl'||!(m.blob instanceof Blob))return;try{e.source.postMessage({t:'adf-ack'},'*')}catch{}saveFile(m.blob,String(m.fn||'acte.png'))});
-addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='adf-edit'||!m.id)return;if(session?.role!=='owner'){alert('Seul le compte propriétaire peut modifier un acte.');return}const b=[...document.querySelectorAll('#d-res [data-edit-id]')].find(x=>x.dataset.editId===String(m.id));if(b){window.__adfEditFromViewer=true;b.click()}else alert('Relance la recherche de cet acte pour le modifier.')});
+addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='adf-edit'||!m.id)return;if(session?.role!=='owner'){alert('Seul le compte propriétaire peut modifier un acte.');return}document.getElementById('ov')?.remove();const b=[...document.querySelectorAll('#d-res [data-edit-id]')].find(x=>x.dataset.editId===String(m.id));if(b){window.__adfEditFromViewer=true;b.click()}else alert('Relance la recherche de cet acte pour le modifier.')});
 async function openAct(a,canEdit=false){
  // Ouvrir la fenêtre immédiatement pendant le clic, avant le chargement réseau.
  let w=null;try{w=window.open('about:blank','_blank')}catch{}
