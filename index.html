@@ -277,14 +277,14 @@ function relatives(a){
   if(String(b.id)===String(a.id))return;
   const why=[];let sc=0,sameSurname=!!(clean(a.nom)&&clean(b.nom)&&clean(a.nom)===clean(b.nom));
   const add=(ok,label,points)=>{if(ok){why.push(label);sc+=points}};
-  add(sameSurname,'Même nom de famille',10);
-  add(!sameSurname&&similar(a.nom,b.nom),'Nom de famille ressemblant',7);
-  add(similar(a.prenom,b.prenom),'Prénom identique ou ressemblant',5);
-  add(similar(a.epoux,b.nom)||similar(a.nom,b.epoux),'Nom retrouvé dans le conjoint / la conjointe',7);
-  add(similar(a.epoux,b.epoux),'Conjoint(e) identique ou ressemblant',5);
+  // Le nom de famille est le critère central ; le prénom n'intervient jamais.
+  add(sameSurname,'Même nom de famille',20);
+  add(!sameSurname&&similar(a.nom,b.nom),'Nom de famille ressemblant',15);
+  add(similar(a.epoux,b.nom)||similar(a.nom,b.epoux),'Nom de famille retrouvé chez le conjoint / la conjointe',12);
+  add(similar(a.epoux,b.epoux),'Nom du conjoint / de la conjointe ressemblant',9);
   add(similar(a.lieu,b.lieu),'Même lieu ou lieu ressemblant',3);
-  add(!!(clean(a.naiss)&&clean(b.naiss)&&clean(a.naiss)===clean(b.naiss)),'Même date de naissance',6);
-  add(!!(clean(a.deces)&&clean(b.deces)&&clean(a.deces)===clean(b.deces)),'Même date de décès',5);
+  add(!!(clean(a.naiss)&&clean(b.naiss)&&clean(a.naiss)===clean(b.naiss)),'Même date de naissance',3);
+  add(!!(clean(a.deces)&&clean(b.deces)&&clean(a.deces)===clean(b.deces)),'Même date de décès',3);
   // Une commune, un département, une année ou un type d’acte seuls ne suffisent jamais.
   if(!why.length)return;
   if(a.commune&&b.commune&&clean(a.commune)===clean(b.commune)){why.push('Même commune');sc+=2}
