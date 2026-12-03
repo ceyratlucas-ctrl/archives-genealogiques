@@ -156,9 +156,12 @@ async function cloudActes(){
  return mapped;
 }
 async function cloudInsert(o){
- if(!session||session.role!=='owner'||!adminSecret)throw new Error('Seul le propriétaire peut publier une archive.');
- const acte={...o};delete acte.id;delete acte.image;delete acte.thumb;acte.public_visible=true;
- const r=await fetch(RAPID_URL,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':adminSecret},body:JSON.stringify({acte,image:o.image||null,thumb:o.thumb||null})});
+ if(!session)throw new Error('Connecte-toi avec un compte autorisé pour publier une archive.');
+ const acte={...o,par:session.login};delete acte.id;delete acte.image;delete acte.thumb;acte.public_visible=true;
+ const headers={'Content-Type':'application/json'};
+ if(session.role==='owner')headers['x-admin-password']=adminSecret;
+ else{if(!contributorPassword)throw new Error('Reconnecte-toi pour publier avec ce compte.');headers['x-contributor-login']=session.login;headers['x-contributor-password']=contributorPassword;}
+ const r=await fetch(RAPID_URL,{method:'POST',headers,body:JSON.stringify({acte,image:o.image||null,thumb:o.thumb||null})});
  let data={};try{data=await r.json()}catch{}
  if(!r.ok||!data.success)throw new Error(data.error||('Publication impossible (HTTP '+r.status+').'));
  return data.acte;
@@ -224,7 +227,7 @@ if(contactForm) contactForm.addEventListener('submit',async e=>{
 });
 
 /* Navigation */
-const pages=['home','geo','id','other','contact','map','admin','del'];let session=null,adminSecret='';
+const pages=['home','geo','id','other','contact','map','admin','del'];let session=null,adminSecret='',contributorPassword='';
 const cnt=async()=>{try{$('st-a').textContent=(await all('actes')).length}catch{}};
 let curPage='home',lastRes=null,restoring=false;
 const SCR={};let navDepth=0;function show(p,fh){if(p==='del'&&session?.role!=='owner')p='admin';const prev=curPage;SCR[prev]=window.scrollY||0;curPage=p;if(p!=='admin'&&p!=='del'){session=null;adminSecret=''}pages.forEach(x=>$('p-'+x).classList.toggle('hidden',x!==p));scrollTo(0,SCR[p]||0);if((prev==='admin'||prev==='del')&&p!=='admin'&&p!=='del'){try{resetAdmin()}catch{}}if(prev==='del'&&p!=='del'){try{resetDel()}catch{}}if(p==='home'){try{resetSearch()}catch{}cnt()}if(p==='admin')adminInit();if(p==='map')setTimeout(()=>initArchiveMap(),0)}
@@ -436,8 +439,8 @@ $('f-lock').onsubmit=async e=>{e.preventDefault();const l=$('a-log').value.trim(
  try{if(l===OWNER.login){if(await sha(OWNER.salt+pw)===OWNER.hash)ok={login:l,role:'owner'}}
   else{const result=await userCloud('user_login',{login:l,password:pw});if(result.user)ok={login:result.user.login,role:'user'}}}
  catch(err){alert('Connexion impossible : '+(err.message||err));return}
- if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;adminSecret=ok.role==='owner'?pw:'';$('a-pw').value='';adminInit()};
-$('a-out').onclick=()=>{session=null;adminSecret='';$('a-log').value='';adminInit()};
+ if(!ok){alert('Identifiant ou mot de passe incorrect.');return}session=ok;adminSecret=ok.role==='owner'?pw:'';contributorPassword=ok.role==='owner'?'':pw;$('a-pw').value='';adminInit()};
+$('a-out').onclick=()=>{session=null;adminSecret='';contributorPassword='';$('a-log').value='';adminInit()};
 $('f-user').onsubmit=async e=>{e.preventDefault();if(session?.role!=='owner')return;const l=$('u-log').value.trim().toLowerCase();
  if(!l||l===OWNER.login){alert('Identifiant indisponible.');return}
  try{await userCloud('user_add',{user:await mk(l,$('u-pw').value)},true);$('u-log').value=$('u-pw').value='';$('u-ok').textContent='Personne ajoutée sur tous les appareils.';userList()}
@@ -451,7 +454,7 @@ const ad=combo($('a-dept'),'Département',i=>alink(i)),ac=combo($('a-com'),'Comm
 const ald=combo($('a-lieu-dept'),'Département',i=>albirth(i)),alc=combo($('a-lieu-com'),'Commune');const albirth=linkDept(ald,alc);ald.set(DEPTS);alc.disable(true);
 const aeld=combo($('a-ep-lieu-dept'),'Département',i=>aelbirth(i)),aelc=combo($('a-ep-lieu-com'),'Commune');const aelbirth=linkDept(aeld,aelc);aeld.set(DEPTS);aelc.disable(true);
 const kind=()=>{const t=$('a-type').value;return{n:/^(Naissance|Baptême)$/.test(t),d:/^(Décès|Sépulture)$/.test(t),m:/^Mariage/.test(t)}};
-const typeUI=()=>{const k=kind();$('a-c-naiss').classList.toggle('hidden',!(k.n||k.m));$('a-l-naiss').textContent=k.m?'Date de naissance du mari':'Date de naissance';$('a-c-deces').classList.toggle('hidden',!k.d);['a-c-mar','a-c-mar3','a-c-mar4','a-c-mar2'].forEach(i=>$(i).classList.toggle('hidden',!k.m));$('a-l-nom').textContent=k.m?'Mari — Nom':'Nom';$('a-l-pre').textContent=k.m?'Mari — Prénom':'Prénom';$('a-c-sexe').classList.toggle('hidden',k.m);$('a-lieu-com-label').textContent=k.m?'Commune de naissance du mari':'Commune de naissance';$('a-c-lieu').querySelector('label').textContent=k.m?'Département de naissance du mari (facultatif)':'Département de naissance (facultatif)';$('a-c-lieu').classList.remove('hidden');$('a-c-ep-lieu').classList.toggle('hidden',!k.m);$('a-l-epnom').textContent=k.m?'Femme — Nom':'Nom de l’époux(se)';$('a-l-epprenom').textContent=k.m?'Femme — Prénom':'Prénom de l’époux(se)';$('a-l-epnaiss').textContent=k.m?'Date de naissance de la femme':'Date de naissance de l’époux(se)';if(k.m)$('a-sexe').value='M'};
+const typeUI=()=>{const k=kind(),isBirth=$('a-type').value==='Naissance';$('a-c-lieu').classList.toggle('hidden',isBirth);$('a-c-naiss').classList.toggle('hidden',!(k.n||k.m));$('a-l-naiss').textContent=k.m?'Date de naissance du mari':'Date de naissance';$('a-c-deces').classList.toggle('hidden',!k.d);['a-c-mar','a-c-mar3','a-c-mar4','a-c-mar2'].forEach(i=>$(i).classList.toggle('hidden',!k.m));$('a-l-nom').textContent=k.m?'Mari — Nom':'Nom';$('a-l-pre').textContent=k.m?'Mari — Prénom':'Prénom';$('a-c-sexe').classList.toggle('hidden',k.m);$('a-lieu-com-label').textContent=k.m?'Commune de naissance du mari':'Commune de naissance';$('a-c-lieu').querySelector('label').textContent=k.m?'Département de naissance du mari (facultatif)':'Département de naissance (facultatif)';$('a-c-lieu').classList.remove('hidden');$('a-c-ep-lieu').classList.toggle('hidden',!k.m);$('a-l-epnom').textContent=k.m?'Femme — Nom':'Nom de l’époux(se)';$('a-l-epprenom').textContent=k.m?'Femme — Prénom':'Prénom de l’époux(se)';$('a-l-epnaiss').textContent=k.m?'Date de naissance de la femme':'Date de naissance de l’époux(se)';if(k.m)$('a-sexe').value='M'};
 const tv=()=>{const k=kind(),v=i=>$(i).value.trim();if(k.m&&!v('a-epnom'))throw new Error('Indiquez le nom de l’époux(se).');return{naiss:(k.n||k.m)?dateOut(v('a-dnaiss')):'',deces:k.d?dateOut(v('a-ddeces')):'',epoux:k.m?v('a-epnom'):'',epPre:k.m?v('a-epprenom'):'',epNaiss:k.m?dateOut(v('a-epnaiss')):'',dmar:k.m?dateOut(v('a-dmar')):''}};
 $('a-type').addEventListener('change',typeUI);typeUI();
 $('a-year').addEventListener('input',()=>{$('a-year').dataset.auto=''});
@@ -480,7 +483,7 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
  if(!ad.value){alert('Choisissez un département dans la liste.');return}if(!ac.value){alert('Choisissez une commune dans la liste.');return}
  try{
  const f=$('a-img').files[0],im=f?await loadImg(f):{image:null,thumb:null};
- const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:kind().m?'M':$('a-sexe').value,ep_sexe:kind().m?'F':null,lieu:alc.value||'',lieu_dept:ald.value||'',ep_lieu:kind().m?(aelc.value||''):'',ep_lieu_dept:kind().m?(aeld.value||''):'',...tv(),par:session.login};
+ const acte={dept:ad.value,deptName:ad.item.name,commune:ac.item.label,type:$('a-type').value,cat:catOf($('a-type').value),year:+$('a-year').value,nom:$('a-nom').value.trim(),prenom:$('a-pre').value.trim(),sexe:kind().m?'M':$('a-sexe').value,ep_sexe:kind().m?'F':null,lieu:kind().n&&$('a-type').value==='Naissance'?'':(alc.value||''),lieu_dept:kind().n&&$('a-type').value==='Naissance'?'':(ald.value||''),ep_lieu:kind().m?(aelc.value||''):'',ep_lieu_dept:kind().m?(aeld.value||''):'',...tv(),par:session.login};
  if(editingActId){await cloudUpdate(editingActId,acte,im.image,im.thumb);$('a-ok').textContent='Acte modifié et enregistré.';editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden');$('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);ald.set(DEPTS);alc.set([]);alc.disable(true);aeld.set(DEPTS);aelc.set([]);aelc.disable(true);typeUI();await adminList();await cnt();return}
  const n=x=>(x||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
  const tokens=x=>n(x).split(' ').filter(Boolean);
