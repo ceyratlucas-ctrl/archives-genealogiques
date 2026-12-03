@@ -313,8 +313,8 @@ function viewerMain(){
   var old=document.getElementById('adf-report-modal');if(old)old.remove();
   var modal=document.createElement('div');modal.id='adf-report-modal';
   var reportStyle=document.createElement('style');reportStyle.textContent=`
-   #adf-report-modal{position:fixed;inset:0;z-index:10000;background:var(--bg);display:grid;place-items:center;padding:18px;overflow:auto;font:17px/1.6 Georgia,serif;color:var(--ink)}
-   #adf-report-modal .report-card{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:28px;padding:clamp(22px,5vw,38px);box-shadow:0 20px 60px #2a1f1655}
+   #adf-report-modal{position:fixed;inset:0;z-index:10000;background:#ece2cb;display:grid;place-items:center;padding:18px;overflow:auto;font:17px/1.6 Georgia,serif;color:var(--ink)}
+   #adf-report-modal .report-card{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:#ece2cb;color:var(--ink);border:1px solid var(--line);border-radius:28px;padding:clamp(22px,5vw,38px);box-shadow:0 20px 60px #2a1f1655}
    #adf-report-modal .report-card:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:28px 28px 0 0;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc3),var(--acc4))}
    #adf-report-modal h2{font:normal 27px/1.25 Georgia,serif;margin:0 0 7px;color:var(--ink)}
    #adf-report-modal .sub{font:15px/1.5 Georgia,serif;color:var(--mut);margin:0 0 20px}
