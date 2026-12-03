@@ -516,8 +516,24 @@ $('f-del').onsubmit=async e=>{
  $('d-n').textContent=found.length+' acte(s) trouvé(s).';
  $('d-res').innerHTML=found.length?found.map(a=>{
   const fiche=ficheRows(a).map(r=>'<div><b>'+esc(r[0])+' :</b> '+esc(r[1])+'</div>').join('');
-  return '<details class="panel" style="margin:12px 0;padding:14px"><summary style="cursor:pointer"><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b> — '+esc(a.type)+' · '+esc(a.commune)+' · '+esc(a.year)+'</summary><div style="margin:12px 0;line-height:1.7">'+fiche+'</div><div class="act"><button type="button" class="btn" data-edit-id="'+a.id+'">Modifier</button><button type="button" class="btn sec" data-xd="'+a.id+'">Supprimer</button></div></details>';
+  return '<details class="panel" style="margin:12px 0;padding:14px"><summary style="cursor:pointer"><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b> — '+esc(a.type)+' · '+esc(a.commune)+' · '+esc(a.year)+'</summary><div style="margin:12px 0;line-height:1.7">'+fiche+'</div><div class="act"><button type="button" class="btn" onclick='event.stopPropagation();window.adfEditAct("${a.id}")'>Modifier</button><button type="button" class="btn sec" data-xd="'+a.id+'">Supprimer</button></div></details>';
  }).join(''):'<div class="empty">Aucun acte ne correspond.</div>';
+};
+window.adfEditAct=async function(id){
+ try{
+  if(!session||session.role!=='owner'){alert('Connecte-toi avec le compte propriétaire pour modifier cet acte.');return}
+  const a=(await all('actes')).find(x=>String(x.id)===String(id));
+  if(!a){alert('Acte introuvable. Relance la recherche.');return}
+  editingActId=a.id;
+  ad.select(a.dept);ac.select(a.commune);
+  ald.select(a.lieu_dept||'');if(a.lieu)alc.select(a.lieu);
+  aeld.select(a.ep_lieu_dept||'');if(a.ep_lieu)aelc.select(a.ep_lieu);
+  $('a-type').value=a.type;$('a-year').value=a.year;$('a-nom').value=a.nom||'';$('a-pre').value=a.prenom||'';$('a-sexe').value=a.sexe||'I';
+  $('a-dnaiss').value=a.naiss||'';$('a-ddeces').value=a.deces||'';$('a-epnom').value=a.epoux||'';$('a-epprenom').value=a.epPre||'';$('a-epnaiss').value=a.epNaiss||'';$('a-dmar').value=a.dmar||'';
+  typeUI();$('a-save').textContent='Enregistrer les modifications';$('a-cancel-edit').classList.remove('hidden');
+  $('a-ok').textContent='Modification de l’acte n°'+a.id+' : modifie les champs puis clique sur Enregistrer les modifications.';
+  $('f-add').scrollIntoView({behavior:'smooth',block:'start'});$('a-nom').focus();
+ }catch(err){alert('Impossible d’ouvrir la modification : '+(err.message||err))}
 };
 $('d-res').onclick=async e=>{
  const edit=e.target.closest('[data-edit-id]');
