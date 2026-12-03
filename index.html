@@ -523,8 +523,6 @@ $('d-res').onclick=async e=>{
  const edit=e.target.closest('[data-edit-id]');
  if(edit){
   if(session?.role!=='owner'){alert('Seul le compte propriétaire peut modifier un acte.');return}
-  if(!window.__adfEditFromViewer){const a=(await all('actes')).find(x=>String(x.id)===edit.dataset.editId);if(a)openAct(a,true);return}
-  window.__adfEditFromViewer=false;
   edit.disabled=true;
   try{
    const a=(await all('actes')).find(x=>String(x.id)===edit.dataset.editId);
