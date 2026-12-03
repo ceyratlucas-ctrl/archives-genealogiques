@@ -277,21 +277,23 @@ function dateOut(x){x=(x||'').trim();if(!x)return x;const g=rep2greg(x);if(g)ret
 addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='adf-open')return;const a=IDX.find(x=>x.id===m.id);if(!a)return;try{e.source.postMessage({t:'adf-html',html:viewerHTML(a)},'*')}catch{}});
 function relatives(a){
  const out=[];
- const clean=x=>norm(x||'').replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim();
+ const clean=x=>String(x??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\\s+/g,' ').trim();
  const words=x=>clean(x).split(' ').filter(Boolean);
  const similar=(x,y)=>{const A=clean(x),B=clean(y);if(!A||!B)return false;if(A===B)return true;const aa=words(A),bb=words(B);return aa.some(v=>bb.some(w=>v.length>=4&&w.length>=4&&(v.includes(w)||w.includes(v)||(Math.abs(v.length-w.length)<=1&&[...v].filter((c,i)=>c!==w[i]).length<=1))))};
+ const surname=clean(a.nom);
  IDX.forEach(b=>{
   if(String(b.id)===String(a.id))return;
-  const why=[];let sc=0,sameSurname=!!(clean(a.nom)&&clean(b.nom)&&clean(a.nom)===clean(b.nom));
+  const bSurname=clean(b.nom),sameSurname=!!surname&&!!bSurname&&surname===bSurname;
+  const why=[];let sc=0;
   const add=(ok,label,points)=>{if(ok){why.push(label);sc+=points}};
-  // Le nom de famille est le critère central ; le prénom n'intervient jamais.
-  add(sameSurname,'Même nom de famille',20);
-  add(!sameSurname&&similar(a.nom,b.nom),'Nom de famille ressemblant',15);
-  add(similar(a.epoux,b.nom)||similar(a.nom,b.epoux),'Nom de famille retrouvé chez le conjoint / la conjointe',12);
-  add(similar(a.epoux,b.epoux),'Nom du conjoint / de la conjointe ressemblant',9);
-  add(similar(a.lieu,b.lieu),'Même lieu ou lieu ressemblant',3);
-  add(!!(clean(a.naiss)&&clean(b.naiss)&&clean(a.naiss)===clean(b.naiss)),'Même date de naissance',3);
-  add(!!(clean(a.deces)&&clean(b.deces)&&clean(a.deces)===clean(b.deces)),'Même date de décès',3);
+  // Tout acte portant exactement le même nom de famille est toujours affiché.
+  add(sameSurname,'Même nom de famille',100);
+  add(!sameSurname&&similar(a.nom,b.nom),'Nom de famille ressemblant',40);
+  add(similar(a.epoux,b.nom)||similar(a.nom,b.epoux),'Nom de famille retrouvé chez le conjoint / la conjointe',25);
+  add(similar(a.epoux,b.epoux),'Nom du conjoint / de la conjointe ressemblant',15);
+  add(similar(a.lieu,b.lieu),'Même lieu ou lieu ressemblant',5);
+  add(!!(clean(a.naiss)&&clean(b.naiss)&&clean(a.naiss)===clean(b.naiss)),'Même date de naissance',5);
+  add(!!(clean(a.deces)&&clean(b.deces)&&clean(a.deces)===clean(b.deces)),'Même date de décès',5);
   // Une commune, un département, une année ou un type d’acte seuls ne suffisent jamais.
   if(!why.length)return;
   if(a.commune&&b.commune&&clean(a.commune)===clean(b.commune)){why.push('Même commune');sc+=2}
@@ -343,16 +345,22 @@ function anchorSave(b,fn){const u=URL.createObjectURL(b),el=document.createEleme
 async function saveFile(data,fn){try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:fn,data});return}}catch(e){if(e&&e.code==='declined')return}anchorSave(data instanceof Blob?data:new Blob([data]),fn)}
 addEventListener('message',e=>{const m=e.data;if(!m||m.t!=='adf-dl'||!(m.blob instanceof Blob))return;try{e.source.postMessage({t:'adf-ack'},'*')}catch{}saveFile(m.blob,String(m.fn||'acte.png'))});
 async function openAct(a){
- let html;
+ // Ouvrir la fenêtre immédiatement pendant le clic, avant le chargement réseau.
+ let w=null;try{w=window.open('about:blank','_blank')}catch{}
+ let o=null,f=null;
+ if(!w){o=document.createElement('div');o.id='ov';f=document.createElement('iframe');f.style.cssText='width:100%;height:100%;border:0;background:#21170f';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#21170f';o.appendChild(f);document.body.appendChild(o)}
  try{
   const rows=await all('actes');
   const current=rows.find(x=>String(x.id)===String(a.id))||a;
-  html=viewerHTML(current);
- }catch(e){alert('Impossible de charger tous les actes pour lancer l’enquête : '+(e.message||e));return}
- let w=null;
- try{w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank')}catch{}
- if(!w){const o=document.createElement('div');o.id='ov';const f=document.createElement('iframe');f.srcdoc=html;o.appendChild(f);document.body.appendChild(o);
-  const h=e=>{if(e.data==='adf-close'){o.remove();removeEventListener('message',h)}};addEventListener('message',h)}}
+  const html=viewerHTML(current);
+  if(w&&!w.closed){w.document.open();w.document.write(html);w.document.close()}
+  else if(f)f.srcdoc=html;
+ }catch(e){
+  const msg='Impossible de charger tous les actes pour lancer l’enquête : '+(e.message||e);
+  if(w&&!w.closed){w.document.body.innerHTML='<p style="font:16px sans-serif;padding:24px">'+msg+'</p>'}else if(o){o.remove();alert(msg)}
+ }
+ if(o){const h=e=>{if(e.data==='adf-close'){o.remove();removeEventListener('message',h)}};addEventListener('message',h)}
+}
 
 /* Résultats */
 let LAST=[];
