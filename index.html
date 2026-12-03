@@ -79,7 +79,7 @@ footer{border-top:1px solid var(--line);padding:38px 0;margin-top:40px;text-alig
 <div class="full"><label>Image de l’acte (facultatif)</label><input type="file" id="a-img" accept="image/*"></div></div>
 <div class="act"><button class="btn" id="a-save">Enregistrer</button><button class="btn sec hidden" type="button" id="a-cancel-edit">Annuler la modification</button><span class="note" id="a-ok"></span></div></form>
 <div id="a-del" class="hidden"><div class="act"><button class="btn sec" type="button" data-go="del">Rechercher un acte</button></div></div>
-<h4>Derniers documents ajoutés</h4><div id="a-list"></div>
+<h4>Dernier document ajouté</h4><div id="a-list"></div>
 <div id="a-users" class="hidden"><h4>Personnes autorisées</h4><form id="f-user" autocomplete="off"><div class="grid"><div><label>Identifiant</label><input id="u-log" required autocapitalize="off"></div><div><label>Mot de passe</label><input id="u-pw" type="password" required></div></div><div class="act"><button class="btn">Ajouter cette personne</button><span class="note" id="u-ok"></span></div></form><div id="u-list" style="margin-top:14px"></div></div></div></div></section>
 
 <section id="p-del" class="hidden"><button class="back" data-go="admin">← Retour</button><div class="panel"><h2>Rechercher un acte</h2><p class="sub">Renseignez un ou plusieurs critères, consultez la fiche, puis choisissez de modifier ou supprimer l’acte.</p>
@@ -499,7 +499,7 @@ $('f-add').onsubmit=async e=>{e.preventDefault();$('a-ok').textContent='';if(!se
 }
 let editingActId=null;function cancelEdit(){editingActId=null;$('a-save').textContent='Enregistrer';$('a-cancel-edit').classList.add('hidden');$('a-ok').textContent='';$('f-add').reset();ad.set(DEPTS);ac.set([]);ac.disable(true);ald.set(DEPTS);alc.set([]);alc.disable(true);aeld.set(DEPTS);aelc.set([]);aelc.disable(true);typeUI()}$('a-cancel-edit').onclick=cancelEdit;
 
-async function adminList(){const l=(await all('actes')).sort((a,b)=>b.created-a.created).slice(0,50);
+async function adminList(){const l=(await all('actes')).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,1);
  $('a-list').innerHTML=l.length?l.map(a=>`<div class="row"><span><b>${esc(a.nom.toUpperCase())} ${esc(a.prenom||'')}</b><small>${esc(a.commune)} · ${esc(a.type)} ${a.year} · par ${esc(a.par||'?')}</small></span><button class="btn sec" data-del="${a.id}">Supprimer</button></div>`).join(''):'<div class="empty">Aucun document pour le moment.</div>'}
 $('a-list').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b||session?.role!=='owner')return;const id=b.dataset.del;if(!confirm('Supprimer définitivement cette archive et ses images ?'))return;b.disabled=true;try{await del('actes',id);await adminList();await cnt()}catch(err){alert('Suppression impossible : '+(err.message||err));b.disabled=false}};
 
