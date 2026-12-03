@@ -516,7 +516,7 @@ $('f-del').onsubmit=async e=>{
  $('d-n').textContent=found.length+' acte(s) trouvé(s).';
  $('d-res').innerHTML=found.length?found.map(a=>{
   const fiche=ficheRows(a).map(r=>'<div><b>'+esc(r[0])+' :</b> '+esc(r[1])+'</div>').join('');
-  return '<details class="panel" style="margin:12px 0;padding:14px"><summary style="cursor:pointer"><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b> — '+esc(a.type)+' · '+esc(a.commune)+' · '+esc(a.year)+'</summary><div style="margin:12px 0;line-height:1.7">'+fiche+'</div><div class="act"><button type="button" class="btn" onclick='event.stopPropagation();window.adfEditAct("${a.id}")'>Modifier</button><button type="button" class="btn sec" data-xd="'+a.id+'">Supprimer</button></div></details>';
+  return '<details class="panel" style="margin:12px 0;padding:14px"><summary style="cursor:pointer"><b>'+esc(a.nom.toUpperCase())+' '+esc(a.prenom||'')+'</b> — '+esc(a.type)+' · '+esc(a.commune)+' · '+esc(a.year)+'</summary><div style="margin:12px 0;line-height:1.7">'+fiche+'</div><div class="act"><button type="button" class="btn" data-edit-id="'+a.id+'" onclick="event.stopPropagation();window.adfEditAct(this.dataset.editId)">Modifier</button><button type="button" class="btn sec" data-xd="'+a.id+'">Supprimer</button></div></details>';
  }).join(''):'<div class="empty">Aucun acte ne correspond.</div>';
 };
 window.adfEditAct=async function(id){
