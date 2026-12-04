@@ -412,15 +412,24 @@ function viewerEnq(){
  var rel=[],others=[];try{rel=JSON.parse(document.body.dataset.rel||'[]');others=JSON.parse(document.body.dataset.other||'[]')}catch(e){}
  var p=document.createElement('div');p.id='enqp';
  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+ function openRelated(r){var t=window.opener&&!window.opener.closed?window.opener:parent;try{t.postMessage({t:'adf-open',id:r.id},'*')}catch(e){}}
  function show(title,items,isOther){
   p.innerHTML='';var bx=el('div','bx');bx.appendChild(el('h3',0,title));bx.appendChild(el('div','mu',items.length?items.length+' acte'+(items.length>1?'s':'')+' à examiner.':'Aucun autre acte indexé trouvé.'));
-  items.forEach(function(r){var it=el('div','it');it.style.cursor='pointer';it.title='Ouvrir cet acte';it.onclick=function(){var t=window.opener&&!window.opener.closed?window.opener:parent;try{t.postMessage({t:'adf-open',id:r.id},'*')}catch(e){}};it.appendChild(el('b',0,(r.nom||'').toUpperCase()+' '+r.pre));it.appendChild(el('small',0,r.type+' · '+r.year+' · '+r.com+' ('+r.dep+')'));it.appendChild(el('small',0,(r.why||[]).join(' · ')));bx.appendChild(it)});
+  items.forEach(function(r){
+   var it=el('div','it');it.style.cursor='pointer';it.title='Ouvrir la fiche de cet acte';it.setAttribute('role','link');it.tabIndex=0;
+   it.onclick=function(){openRelated(r)};
+   it.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openRelated(r)}};
+   it.appendChild(el('b','person-link',(r.nom||'').toUpperCase()+' '+r.pre));
+   it.appendChild(el('small',0,r.type+' · '+r.year+' · '+r.com+' ('+r.dep+')'));
+   it.appendChild(el('small',0,(r.why||[]).join(' · ')));bx.appendChild(it)
+  });
   bx.appendChild(el('div','w',isOther?'Attention : ces actes peuvent concerner la même personne, mais ce n’est pas garanti. Vérifie les prénoms, dates et lieux dans les registres originaux avant de les rattacher.':'Ces rapprochements sont indicatifs et ne prouvent pas un lien familial. Vérifiez toujours dans les registres originaux.'));
   var c=el('button',0,'Fermer');c.style.marginTop='14px';c.onclick=function(){p.classList.remove('on')};bx.appendChild(c);p.appendChild(bx);p.classList.add('on')
  }
  b.onclick=function(){show('Enquête : actes possiblement liés',rel,false)};
  ob.onclick=function(){show('Autres actes possiblement de cette personne',others,true)};
  p.onclick=function(e){if(e.target===p)p.classList.remove('on')};
+ window.addEventListener('message',function(e){var m=e.data;if(m&&m.t==='adf-html'&&m.html){document.open();document.write(m.html);document.close()}});
  document.body.appendChild(p)}
 function viewerHTML(a,canEdit=false){
  const SHELF=getComputedStyle(document.documentElement).getPropertyValue('--fond').trim(),WM='url("data:image/svg+xml,'+encodeURIComponent(LOGO.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))+'")',fn=[a.nom,a.prenom,a.type,a.year].filter(Boolean).join('_').replace(/[^\p{L}\p{N}\-]+/gu,'_'),rows=ficheRows(a),rel=relatives(a),others=otherActs(a);
@@ -436,7 +445,7 @@ function viewerHTML(a,canEdit=false){
 #stage{position:relative;overflow:hidden;touch-action:none;background:#120b0666;cursor:grab}#stage:before{content:"";position:absolute;inset:0;background:${WM} center/min(26%,170px) no-repeat;opacity:.22;pointer-events:none}#im{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;border-radius:4px;box-shadow:0 10px 40px #3b2a1a66}
 .none{margin:40px;padding:22px;border:1px dashed #7a6149;border-radius:16px;color:#cdbca2}
 @media(max-width:760px){.main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.fiche{max-height:32vh;border-right:0;border-bottom:1px solid #ffffff1f;padding:14px 18px}.brand{padding:8px}.brand svg{width:34px;height:34px}}.brand{position:relative}.view-actions{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.view-actions button{font:12px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:9px 13px;border:1px solid #d9b86c;background:#2a1a10cc;color:#f4ead2;cursor:pointer;border-radius:999px}.view-actions button:hover{background:#d9b86c;color:#2a1a10}
-#enqp{position:fixed;inset:0;background:#120b06d9;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#enqp.on{display:flex}#enqp .bx{background:#2b1d13;border:1px solid #5a4430;border-radius:14px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:20px}#enqp h3{margin:0 0 4px;font-weight:normal;color:#d9b86c;font-size:1.2rem}#enqp .mu{color:#cdbca2;font-size:.9rem}#enqp .it{border:1px solid #5a4430;border-radius:10px;padding:10px 12px;margin-top:10px}#enqp .it small{display:block;color:#cdbca2}#enqp .w{margin-top:16px;padding:12px;border-left:3px solid #d9b86c;background:#00000033;font-size:.9rem}#enqp button{font:12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;padding:9px 16px;border:1px solid #5a4430;background:transparent;color:#f4ead2;cursor:pointer;border-radius:999px}
+#enqp{position:fixed;inset:0;background:#120b06d9;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#enqp.on{display:flex}#enqp .bx{background:#2b1d13;border:1px solid #5a4430;border-radius:14px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:20px}#enqp h3{margin:0 0 4px;font-weight:normal;color:#d9b86c;font-size:1.2rem}#enqp .mu{color:#cdbca2;font-size:.9rem}#enqp .it{border:1px solid #5a4430;border-radius:10px;padding:10px 12px;margin-top:10px}#enqp .it small{display:block;color:#cdbca2}#enqp .person-link{display:inline-block;color:#e5c477;text-decoration:underline;text-underline-offset:3px;font: bold 1rem Georgia,serif}#enqp .it:focus-visible{outline:2px solid #d9b86c;outline-offset:3px}#enqp .w{margin-top:16px;padding:12px;border-left:3px solid #d9b86c;background:#00000033;font-size:.9rem}#enqp button{font:12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;padding:9px 16px;border:1px solid #5a4430;background:transparent;color:#f4ead2;cursor:pointer;border-radius:999px}
 @media(max-width:760px){.brand{flex-wrap:wrap}.view-actions{position:static;transform:none;width:100%;justify-content:center}.view-actions button{padding:7px 10px}}</style></head>
 <body data-actid="${esc(a.id)}" data-actcode="${esc(formatActId(a.id))}" data-canedit="${canEdit?1:0}" data-fn="${esc(fn)}" data-lines="${esc(JSON.stringify(rows))}" data-rel="${esc(JSON.stringify(rel))}" data-other="${esc(JSON.stringify(others))}">
 <div class="brand">${LOGO}<b>Archives de France</b><div class="view-actions"><button id="edit-act" type="button" style="display:none">Modifier</button><button id="enq" type="button">Enquêter</button><button id="other-acts" type="button">Voir les autres actes</button></div></div>
@@ -525,7 +534,7 @@ $('a-year').addEventListener('input',()=>{$('a-year').dataset.auto=''});
 ['a-dnaiss','a-ddeces','a-dmar','a-epnaiss'].forEach(i=>$(i).addEventListener('input',()=>{const v=$(i).value,g=rep2greg(v),m=(g?g.txt:v).match(/(1[0-9]{3}|20[0-9]{2})/),y=$('a-year');$(i+'-h').textContent=g?'= '+g.txt+' (calendrier grégorien)':(looksRep(v)?'Date républicaine non reconnue (ex. 12 vendémiaire an IV)':'');if(m&&(i==='a-dmar'||!kind().m)&&(!y.value||y.dataset.auto==='1')){y.value=m[1];y.dataset.auto='1'}}));
 function loadImg(file){return new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const raw=r.result,im=new Image();
  im.onerror=()=>file.size<8e6?ok({image:raw,thumb:null}):ko(new Error('image illisible'));
- im.onload=()=>{const draw=m=>{const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',m>400?.88:.7)};ok({image:draw(2600),thumb:draw(160)})};im.src=raw};r.readAsDataURL(file)})}
+ im.onload=()=>{const draw=m=>{const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',m>400?.88:.7)};ok({image:raw,thumb:draw(160)})};im.src=raw};r.readAsDataURL(file)})}
 // Vérification des homonymes avant tout nouvel enregistrement
 let pendingDuplicate=null;
 let duplicateChoice=false;
